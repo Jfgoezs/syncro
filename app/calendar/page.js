@@ -1,6 +1,8 @@
+// syncro/app/calendar/page.js
 'use client';
 
 import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Layout,
   Card,
@@ -19,15 +21,13 @@ import {
   Row,
   Col,
   Segmented,
-  Empty,
-  Tooltip
+  Empty
 } from 'antd';
 import {
   PlusOutlined,
   DeleteOutlined,
   ArrowLeftOutlined,
   ClockCircleOutlined,
-  EditOutlined,
   CalendarOutlined,
   UnorderedListOutlined,
   MailOutlined,
@@ -53,6 +53,7 @@ export default function CalendarPage() {
   const [viewMode, setViewMode] = useState('month');
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  const [hoveredEvent, setHoveredEvent] = useState(null);
 
   useEffect(() => {
     loadEvents();
@@ -72,10 +73,8 @@ export default function CalendarPage() {
 
   const handleSaveEvent = async (values) => {
     try {
-      // Combinar fecha y hora seleccionadas
       let eventDateTime;
       if (values.time) {
-        // Si se seleccionó hora con TimePicker
         eventDateTime = dayjs(values.date)
           .hour(values.time.hour())
           .minute(values.time.minute())
@@ -97,16 +96,17 @@ export default function CalendarPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: editingEvent.id, ...eventData })
         });
+        message.success('📅 Evento actualizado');
       } else {
         response = await fetch('/api/events', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(eventData)
         });
+        message.success('✨ Evento creado');
       }
 
       if (response.ok) {
-        message.success(editingEvent ? 'Evento actualizado' : 'Evento creado');
         setModalVisible(false);
         form.resetFields();
         setEditingEvent(null);
@@ -126,7 +126,7 @@ export default function CalendarPage() {
       });
 
       if (response.ok) {
-        message.success('Evento eliminado');
+        message.success('🗑️ Evento eliminado');
         loadEvents();
       } else {
         message.error('Error al eliminar el evento');
@@ -143,7 +143,7 @@ export default function CalendarPage() {
       title: event.title,
       description: event.description,
       date: eventDate,
-      time: eventDate // Para TimePicker
+      time: eventDate
     });
     setModalVisible(true);
   };
@@ -158,7 +158,7 @@ export default function CalendarPage() {
     } else {
       form.setFieldsValue({
         date: dayjs(),
-        time: dayjs().hour(9).minute(0) // Hora por defecto: 9:00 AM
+        time: dayjs().hour(9).minute(0)
       });
     }
     setModalVisible(true);
@@ -169,6 +169,21 @@ export default function CalendarPage() {
       dayjs(event.date).format('YYYY-MM-DD') === date.format('YYYY-MM-DD')
     );
   };
+
+  const getEventColor = (title) => {
+    const colors = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec489a'];
+    let hash = 0;
+    for (let i = 0; i < title.length; i++) {
+      hash = ((hash << 5) - hash) + title.charCodeAt(i);
+      hash |= 0;
+    }
+    return colors[Math.abs(hash) % colors.length];
+  };
+
+  const upcomingEvents = events
+    .filter(event => dayjs(event.date).isAfter(dayjs()))
+    .sort((a, b) => dayjs(a.date).diff(dayjs(b.date)))
+    .slice(0, 5);
 
   const renderMonthView = () => {
     const startOfMonth = selectedDate.startOf('month');
@@ -187,7 +202,7 @@ export default function CalendarPage() {
     const weekDays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
     return (
-      <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #e5e7eb', overflow: 'hidden' }}>
+      <div style={{ background: '#ffffff', borderRadius: '24px', border: '1px solid #e5e7eb', overflow: 'hidden' }}>
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(7, 1fr)',
@@ -218,8 +233,10 @@ export default function CalendarPage() {
             const isToday = day.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD');
             
             return (
-              <div
+              <motion.div
                 key={index}
+                whileHover={{ backgroundColor: '#f9fafb' }}
+                transition={{ duration: 0.2 }}
                 style={{
                   minHeight: '120px',
                   borderRight: index % 7 !== 6 ? '1px solid #e5e7eb' : 'none',
@@ -227,7 +244,6 @@ export default function CalendarPage() {
                   padding: '8px',
                   background: isCurrentMonth ? '#ffffff' : '#f9fafb',
                   cursor: 'pointer',
-                  transition: 'all 0.2s ease',
                   position: 'relative'
                 }}
                 onClick={() => handleOpenCreateModal(day)}
@@ -264,67 +280,73 @@ export default function CalendarPage() {
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  {dayEvents.slice(0, 3).map(event => (
-                    <div
-                      key={event.id}
-                      style={{
-                        background: '#f3f4f6',
-                        borderRadius: '6px',
-                        padding: '4px 6px',
-                        fontSize: '11px',
-                        cursor: 'pointer',
-                        transition: 'all 0.2s ease',
-                        borderLeft: `3px solid ${getEventColor(event.title)}`,
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleEditEvent(event);
-                      }}
-                    >
-                      <div style={{ flex: 1, overflow: 'hidden' }}>
-                        <div style={{ fontWeight: 500, color: '#111827' }}>
-                          {dayjs(event.date).format('HH:mm')}
-                        </div>
-                        <div style={{ color: '#6b7280', fontSize: '10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {event.title}
-                        </div>
-                      </div>
-                      <Popconfirm
-                        title="¿Eliminar evento?"
-                        description="Esta acción no se puede deshacer"
-                        onConfirm={(e) => {
-                          e.stopPropagation();
-                          handleDeleteEvent(event.id);
+                  <AnimatePresence>
+                    {dayEvents.slice(0, 3).map(event => (
+                      <motion.div
+                        key={event.id}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 10 }}
+                        transition={{ duration: 0.2 }}
+                        style={{
+                          background: '#f3f4f6',
+                          borderRadius: '8px',
+                          padding: '4px 6px',
+                          fontSize: '11px',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease',
+                          borderLeft: `3px solid ${getEventColor(event.title)}`,
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center'
                         }}
-                        okText="Sí"
-                        cancelText="No"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEditEvent(event);
+                        }}
+                        onMouseEnter={() => setHoveredEvent(event.id)}
+                        onMouseLeave={() => setHoveredEvent(null)}
                       >
-                        <CloseOutlined 
-                          style={{ 
-                            fontSize: '10px', 
-                            color: '#9ca3af',
-                            cursor: 'pointer',
-                            padding: '4px',
-                            borderRadius: '4px',
-                            opacity: 0,
-                            transition: 'opacity 0.2s'
+                        <div style={{ flex: 1, overflow: 'hidden' }}>
+                          <div style={{ fontWeight: 500, color: '#111827' }}>
+                            {dayjs(event.date).format('HH:mm')}
+                          </div>
+                          <div style={{ color: '#6b7280', fontSize: '10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {event.title}
+                          </div>
+                        </div>
+                        <Popconfirm
+                          title="¿Eliminar evento?"
+                          onConfirm={(e) => {
+                            e?.stopPropagation();
+                            handleDeleteEvent(event.id);
                           }}
-                          className="delete-icon"
-                          onClick={(e) => e.stopPropagation()}
-                        />
-                      </Popconfirm>
-                    </div>
-                  ))}
+                          okText="Sí"
+                          cancelText="No"
+                        >
+                          <CloseOutlined 
+                            style={{ 
+                              fontSize: '10px', 
+                              color: '#9ca3af',
+                              cursor: 'pointer',
+                              padding: '4px',
+                              borderRadius: '4px',
+                              opacity: hoveredEvent === event.id ? 1 : 0,
+                              transition: 'opacity 0.2s'
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        </Popconfirm>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
                   {dayEvents.length > 3 && (
                     <Text style={{ fontSize: '10px', color: '#9ca3af', textAlign: 'center' }}>
                       +{dayEvents.length - 3} más
                     </Text>
                   )}
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
@@ -342,7 +364,7 @@ export default function CalendarPage() {
     const hours = Array.from({ length: 24 }, (_, i) => i);
 
     return (
-      <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #e5e7eb', overflow: 'auto', maxHeight: '70vh' }}>
+      <div style={{ background: '#ffffff', borderRadius: '24px', border: '1px solid #e5e7eb', overflow: 'auto', maxHeight: '70vh' }}>
         <div style={{
           display: 'grid',
           gridTemplateColumns: '60px repeat(7, 1fr)',
@@ -395,61 +417,68 @@ export default function CalendarPage() {
               );
               
               return (
-                <div
+                <motion.div
                   key={day.format('YYYY-MM-DD')}
+                  whileHover={{ backgroundColor: '#f9fafb' }}
                   style={{
                     padding: '4px',
                     borderRight: '1px solid #e5e7eb',
                     cursor: 'pointer',
-                    background: day.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD') ? '#fefce8' : 'transparent'
+                    background: day.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD') ? '#fefce8' : 'transparent',
+                    transition: 'background 0.2s'
                   }}
                   onClick={() => handleOpenCreateModal(day.hour(hour).minute(0))}
                 >
-                  {eventsAtHour.map(event => (
-                    <div
-                      key={event.id}
-                      style={{
-                        background: '#f3f4f6',
-                        borderRadius: '6px',
-                        padding: '4px 6px',
-                        marginBottom: '4px',
-                        fontSize: '11px',
-                        cursor: 'pointer',
-                        borderLeft: `3px solid ${getEventColor(event.title)}`,
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center'
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleEditEvent(event);
-                      }}
-                    >
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 500, color: '#111827' }}>
-                          {dayjs(event.date).format('HH:mm')}
-                        </div>
-                        <div style={{ color: '#6b7280', fontSize: '10px' }}>
-                          {event.title}
-                        </div>
-                      </div>
-                      <Popconfirm
-                        title="¿Eliminar evento?"
-                        onConfirm={(e) => {
-                          e.stopPropagation();
-                          handleDeleteEvent(event.id);
+                  <AnimatePresence>
+                    {eventsAtHour.map(event => (
+                      <motion.div
+                        key={event.id}
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        style={{
+                          background: '#f3f4f6',
+                          borderRadius: '8px',
+                          padding: '4px 6px',
+                          marginBottom: '4px',
+                          fontSize: '11px',
+                          cursor: 'pointer',
+                          borderLeft: `3px solid ${getEventColor(event.title)}`,
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center'
                         }}
-                        okText="Sí"
-                        cancelText="No"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleEditEvent(event);
+                        }}
                       >
-                        <CloseOutlined 
-                          style={{ fontSize: '10px', color: '#9ca3af', cursor: 'pointer' }}
-                          onClick={(e) => e.stopPropagation()}
-                        />
-                      </Popconfirm>
-                    </div>
-                  ))}
-                </div>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontWeight: 500, color: '#111827' }}>
+                            {dayjs(event.date).format('HH:mm')}
+                          </div>
+                          <div style={{ color: '#6b7280', fontSize: '10px' }}>
+                            {event.title}
+                          </div>
+                        </div>
+                        <Popconfirm
+                          title="¿Eliminar evento?"
+                          onConfirm={(e) => {
+                            e?.stopPropagation();
+                            handleDeleteEvent(event.id);
+                          }}
+                          okText="Sí"
+                          cancelText="No"
+                        >
+                          <CloseOutlined 
+                            style={{ fontSize: '10px', color: '#9ca3af', cursor: 'pointer' }}
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                        </Popconfirm>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </motion.div>
               );
             })}
           </div>
@@ -458,23 +487,8 @@ export default function CalendarPage() {
     );
   };
 
-  const getEventColor = (title) => {
-    const colors = ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec489a'];
-    let hash = 0;
-    for (let i = 0; i < title.length; i++) {
-      hash = ((hash << 5) - hash) + title.charCodeAt(i);
-      hash |= 0;
-    }
-    return colors[Math.abs(hash) % colors.length];
-  };
-
-  const upcomingEvents = events
-    .filter(event => dayjs(event.date).isAfter(dayjs()))
-    .sort((a, b) => dayjs(a.date).diff(dayjs(b.date)))
-    .slice(0, 5);
-
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f9fafb' }}>
+    <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
       <Header style={{
         background: '#ffffff',
         borderBottom: '1px solid #e5e7eb',
@@ -490,7 +504,7 @@ export default function CalendarPage() {
               Volver
             </Button>
           </Link>
-          <Title level={4} style={{ margin: 0, color: '#111827' }}>
+          <Title level={4} style={{ margin: 0, color: '#111827', fontWeight: 600 }}>
             Agenda
           </Title>
         </Space>
@@ -507,130 +521,125 @@ export default function CalendarPage() {
             type="primary"
             icon={<PlusOutlined />}
             onClick={() => handleOpenCreateModal()}
-            style={{ background: '#111827', borderColor: '#111827' }}
+            style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
           >
             Nuevo evento
           </Button>
         </Space>
       </Header>
 
-      <Content style={{ padding: '24px' }}>
-        <Row gutter={24}>
-          <Col xs={24} lg={18}>
-            <div style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Space>
-                <Button onClick={() => setSelectedDate(selectedDate.subtract(1, viewMode === 'month' ? 'month' : 'week'))}>
-                  ←
-                </Button>
-                <Button onClick={() => setSelectedDate(dayjs())}>
-                  Hoy
-                </Button>
-                <Button onClick={() => setSelectedDate(selectedDate.add(1, viewMode === 'month' ? 'month' : 'week'))}>
-                  →
-                </Button>
-                <Title level={5} style={{ margin: 0, color: '#6b7280' }}>
-                  {viewMode === 'month' 
-                    ? selectedDate.format('MMMM YYYY')
-                    : `Semana del ${selectedDate.startOf('week').format('DD/MM')}`
-                  }
-                </Title>
-              </Space>
+      <Content style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto', width: '100%' }}>
+        <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <Space>
+            <Button onClick={() => setSelectedDate(selectedDate.subtract(1, viewMode === 'month' ? 'month' : 'week'))}>
+              ←
+            </Button>
+            <Button onClick={() => setSelectedDate(dayjs())}>
+              Hoy
+            </Button>
+            <Button onClick={() => setSelectedDate(selectedDate.add(1, viewMode === 'month' ? 'month' : 'week'))}>
+              →
+            </Button>
+            <Title level={5} style={{ margin: 0, color: '#6b7280', fontWeight: 500 }}>
+              {viewMode === 'month' 
+                ? selectedDate.format('MMMM YYYY')
+                : `Semana del ${selectedDate.startOf('week').format('DD/MM')}`
+              }
+            </Title>
+          </Space>
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+        >
+          {viewMode === 'month' ? renderMonthView() : renderWeekView()}
+        </motion.div>
+
+        {/* Próximos eventos - ahora debajo del calendario */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+          style={{ marginTop: '24px' }}
+        >
+          <Card
+            style={{
+              borderRadius: '24px',
+              border: '1px solid #e5e7eb',
+              boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
+            }}
+            styles={{ body: { padding: '24px' } }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+              <Text strong style={{ fontSize: '16px', color: '#111827' }}>
+                Próximos eventos
+              </Text>
+              <MailOutlined style={{ color: '#9ca3af' }} />
             </div>
-
-            {viewMode === 'month' ? renderMonthView() : renderWeekView()}
-          </Col>
-
-          <Col xs={24} lg={6}>
-            <Card
-              style={{
-                borderRadius: '16px',
-                border: '1px solid #e5e7eb',
-                marginBottom: '24px'
-              }}
-              styles={{ body: { padding: '20px' } }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                <Text strong style={{ fontSize: '14px', color: '#111827' }}>
-                  Próximos eventos
-                </Text>
-                <MailOutlined style={{ color: '#9ca3af' }} />
-              </div>
-              
-              {upcomingEvents.length === 0 ? (
-                <Empty
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description="No hay eventos próximos"
-                  style={{ marginTop: '20px' }}
-                />
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            
+            {upcomingEvents.length === 0 ? (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description="No hay eventos próximos"
+              />
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <AnimatePresence>
                   {upcomingEvents.map(event => (
-                    <div
+                    <motion.div
                       key={event.id}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 20 }}
+                      whileHover={{ x: 4 }}
                       style={{
-                        padding: '12px',
+                        padding: '16px',
                         background: '#f9fafb',
-                        borderRadius: '12px',
+                        borderRadius: '16px',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease',
-                        borderLeft: `3px solid ${getEventColor(event.title)}`
+                        borderLeft: `4px solid ${getEventColor(event.title)}`
                       }}
                       onClick={() => handleEditEvent(event)}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '4px' }}>
-                        <Text strong style={{ fontSize: '13px', color: '#111827' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px' }}>
+                        <Text strong style={{ fontSize: '15px', color: '#111827' }}>
                           {event.title}
                         </Text>
                         <Popconfirm
                           title="¿Eliminar evento?"
-                          description="Esta acción no se puede deshacer"
                           onConfirm={() => handleDeleteEvent(event.id)}
                           okText="Sí"
                           cancelText="No"
                         >
                           <DeleteOutlined 
-                            style={{ fontSize: '12px', color: '#9ca3af', cursor: 'pointer' }} 
+                            style={{ fontSize: '14px', color: '#9ca3af', cursor: 'pointer' }} 
                             onClick={(e) => e.stopPropagation()}
                           />
                         </Popconfirm>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' }}>
-                        <ClockCircleOutlined style={{ fontSize: '10px', color: '#9ca3af' }} />
-                        <Text style={{ fontSize: '11px', color: '#6b7280' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <ClockCircleOutlined style={{ fontSize: '12px', color: '#9ca3af' }} />
+                        <Text style={{ fontSize: '13px', color: '#6b7280' }}>
                           {dayjs(event.date).format('dddd, D MMMM - HH:mm')}
                         </Text>
                       </div>
                       {event.emailSent && (
-                        <Tag icon={<CheckCircleOutlined />} color="success" style={{ fontSize: '10px', marginTop: '4px' }}>
+                        <Tag icon={<CheckCircleOutlined />} color="success" style={{ fontSize: '11px', marginTop: '8px', borderRadius: '12px' }}>
                           Recordatorio enviado
                         </Tag>
                       )}
-                    </div>
+                    </motion.div>
                   ))}
-                </div>
-              )}
-            </Card>
-
-            <Card
-              style={{
-                borderRadius: '16px',
-                border: '1px solid #e5e7eb',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-              }}
-              styles={{ body: { padding: '20px' } }}
-            >
-              <Text style={{ color: 'white', fontSize: '12px', display: 'block', marginBottom: '8px' }}>
-                📧 Recordatorios automáticos
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: '11px' }}>
-                Recibirás un correo 24 horas antes de cada evento programado
-              </Text>
-            </Card>
-          </Col>
-        </Row>
+                </AnimatePresence>
+              </div>
+            )}
+          </Card>
+        </motion.div>
       </Content>
 
-      {/* Modal con selector de hora tipo reloj */}
       <Modal
         title={editingEvent ? 'Editar evento' : 'Crear evento'}
         open={modalVisible}
@@ -641,6 +650,7 @@ export default function CalendarPage() {
         }}
         footer={null}
         width={500}
+        style={{ borderRadius: '16px' }}
       >
         <Form
           form={form}
@@ -652,14 +662,19 @@ export default function CalendarPage() {
             label="Título"
             rules={[{ required: true, message: 'Ingresa un título' }]}
           >
-            <Input placeholder="Ej: Cita médica, Reunión, etc." />
+            <Input 
+              placeholder="Ej: Cita médica, Reunión, etc." 
+              style={{ borderRadius: '12px' }}
+              autoFocus
+            />
           </Form.Item>
 
-          <Form.Item
-            name="description"
-            label="Descripción"
-          >
-            <TextArea rows={3} placeholder="Detalles adicionales" />
+          <Form.Item name="description" label="Descripción">
+            <TextArea 
+              rows={3} 
+              placeholder="Detalles adicionales" 
+              style={{ borderRadius: '12px' }}
+            />
           </Form.Item>
 
           <Form.Item
@@ -670,7 +685,7 @@ export default function CalendarPage() {
             <DatePicker
               format="DD/MM/YYYY"
               locale={locale}
-              style={{ width: '100%' }}
+              style={{ width: '100%', borderRadius: '12px' }}
             />
           </Form.Item>
 
@@ -682,7 +697,7 @@ export default function CalendarPage() {
             <TimePicker
               format="HH:mm"
               minuteStep={15}
-              style={{ width: '100%' }}
+              style={{ width: '100%', borderRadius: '12px' }}
               placeholder="Selecciona la hora"
               showNow={false}
             />
@@ -706,26 +721,21 @@ export default function CalendarPage() {
                     setModalVisible(false);
                   }
                 }}
-                style={{ display: editingEvent ? 'inline-flex' : 'none' }}
+                style={{ display: editingEvent ? 'inline-flex' : 'none', borderRadius: '12px' }}
               >
                 Eliminar
               </Button>
-              <Button type="primary" htmlType="submit" style={{ background: '#111827', borderColor: '#111827' }}>
+              <Button 
+                type="primary" 
+                htmlType="submit" 
+                style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+              >
                 {editingEvent ? 'Actualizar' : 'Crear'}
               </Button>
             </Space>
           </Form.Item>
         </Form>
       </Modal>
-
-      <style jsx>{`
-        :global(.delete-icon) {
-          opacity: 0;
-        }
-        :global(div:hover .delete-icon) {
-          opacity: 1;
-        }
-      `}</style>
     </Layout>
   );
 }

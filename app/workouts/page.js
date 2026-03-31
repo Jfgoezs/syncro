@@ -1,6 +1,8 @@
+// syncro/app/workouts/page.js
 'use client';
 
 import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Layout,
   Card,
@@ -18,7 +20,8 @@ import {
   Row,
   Col,
   Empty,
-  Tag
+  Tag,
+  Progress
 } from 'antd';
 import {
   PlusOutlined,
@@ -26,7 +29,9 @@ import {
   ArrowLeftOutlined,
   HistoryOutlined,
   SaveOutlined,
-  FireOutlined
+  FireOutlined,
+  TrophyOutlined,
+  ThunderboltOutlined
 } from '@ant-design/icons';
 import Link from 'next/link';
 import dayjs from 'dayjs';
@@ -51,30 +56,25 @@ export default function WorkoutsPage() {
   const [newRoutineForm] = Form.useForm();
   const [newExerciseForm] = Form.useForm();
   const [logForm] = Form.useForm();
+  const [hoveredExercise, setHoveredExercise] = useState(null);
 
   useEffect(() => {
-    console.log('🚀 WorkoutsPage montado');
     loadRoutines();
   }, []);
 
   const loadRoutines = async () => {
-    console.log('🔄 Cargando rutinas...');
     setLoading(true);
     try {
       const response = await fetch('/api/workouts/routines');
-      console.log('📡 Response status:', response.status);
       const data = await response.json();
-      console.log('📦 Datos recibidos:', data);
       setRoutines(data);
     } catch (error) {
-      console.error('❌ Error al cargar rutinas:', error);
       message.error('Error al cargar las rutinas');
     }
     setLoading(false);
   };
 
   const handleCreateRoutine = async (values) => {
-    console.log('📝 Creando rutina:', values);
     try {
       const response = await fetch('/api/workouts/routines', {
         method: 'POST',
@@ -82,72 +82,43 @@ export default function WorkoutsPage() {
         body: JSON.stringify(values)
       });
 
-      console.log('📡 Response status:', response.status);
-      const data = await response.json();
-      console.log('📦 Respuesta:', data);
-
       if (response.ok) {
-        message.success('Rutina creada');
+        message.success('✅ Rutina creada');
         setModalVisible(false);
         newRoutineForm.resetFields();
         loadRoutines();
       } else {
-        message.error(data.error || 'Error al crear la rutina');
+        message.error('Error al crear la rutina');
       }
     } catch (error) {
-      console.error('❌ Error:', error);
       message.error('Error al crear la rutina');
     }
   };
 
   const handleDeleteRoutine = async (id) => {
-    console.log('🚀 ===== ELIMINAR RUTINA =====');
-    console.log('🚀 ID recibido:', id);
-    console.log('🚀 Tipo de ID:', typeof id);
-    
-    if (!id) {
-      console.error('❌ ID no válido');
-      message.error('ID de rutina no válido');
-      return;
-    }
-
-    try {
-      message.loading({ content: 'Eliminando rutina...', key: 'delete' });
-      
-      const url = `/api/workouts/routines/${id}`;
-      console.log('🚀 URL:', url);
-      
-      const response = await fetch(url, {
-        method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      console.log('🚀 Response status:', response.status);
-      console.log('🚀 Response headers:', Object.fromEntries(response.headers.entries()));
-      
-      const data = await response.json();
-      console.log('🚀 Response data:', data);
-      
-      if (response.ok && data.success) {
-        message.success({ content: '✅ Rutina eliminada correctamente', key: 'delete' });
-        console.log('✅ Recargando rutinas...');
-        await loadRoutines();
-      } else {
-        console.error('❌ Error del servidor:', data.error);
-        message.error({ content: data.error || 'Error al eliminar', key: 'delete' });
+    Modal.confirm({
+      title: '¿Eliminar rutina?',
+      content: 'Esta acción eliminará todos los ejercicios asociados y su historial.',
+      okText: 'Sí, eliminar',
+      okType: 'danger',
+      cancelText: 'Cancelar',
+      onOk: async () => {
+        try {
+          const response = await fetch(`/api/workouts/routines/${id}`, {
+            method: 'DELETE'
+          });
+          if (response.ok) {
+            message.success('🗑️ Rutina eliminada');
+            loadRoutines();
+          }
+        } catch (error) {
+          message.error('Error al eliminar la rutina');
+        }
       }
-    } catch (error) {
-      console.error('❌ Error en la petición:', error);
-      console.error('❌ Stack:', error.stack);
-      message.error({ content: 'Error de conexión al eliminar la rutina', key: 'delete' });
-    }
-    console.log('🚀 ===== FIN ELIMINAR RUTINA =====');
+    });
   };
 
   const handleCreateExercise = async (values) => {
-    console.log('📝 Creando ejercicio:', values, 'para rutina:', selectedRoutine?.id);
     try {
       const response = await fetch('/api/workouts/exercises', {
         method: 'POST',
@@ -158,56 +129,43 @@ export default function WorkoutsPage() {
         })
       });
 
-      console.log('📡 Response status:', response.status);
-      const data = await response.json();
-      console.log('📦 Respuesta:', data);
-
       if (response.ok) {
-        message.success('Ejercicio agregado');
+        message.success('✨ Ejercicio agregado');
         setExerciseModalVisible(false);
         newExerciseForm.resetFields();
         loadRoutines();
       } else {
-        message.error(data.error || 'Error al agregar el ejercicio');
+        message.error('Error al agregar el ejercicio');
       }
     } catch (error) {
-      console.error('❌ Error:', error);
       message.error('Error al agregar el ejercicio');
     }
   };
 
-  const handleDeleteExercise = async (id, exerciseName) => {
-    
-    if (!id) {
-      console.error('❌ ID no válido');
-      message.error('ID de ejercicio no válido');
-      return;
-    }
-
-    try {
-      message.loading({ content: 'Eliminando ejercicio...', key: 'delete-exercise' });
-      
-      const url = `/api/workouts/exercises/${id}`;
-      
-      const response = await fetch(url, {
-        method: 'DELETE',
-      });
-
-      const data = await response.json();
-
-      if (response.ok && data.success) {
-        message.success({ content: '✅ Ejercicio eliminado correctamente', key: 'delete-exercise' });
-        await loadRoutines();
-      } else {
-        message.error({ content: data.error || 'Error al eliminar el ejercicio', key: 'delete-exercise' });
+  const handleDeleteExercise = async (id) => {
+    Modal.confirm({
+      title: '¿Eliminar ejercicio?',
+      content: 'Esto eliminará todo el historial de progreso.',
+      okText: 'Sí, eliminar',
+      okType: 'danger',
+      cancelText: 'Cancelar',
+      onOk: async () => {
+        try {
+          const response = await fetch(`/api/workouts/exercises/${id}`, {
+            method: 'DELETE'
+          });
+          if (response.ok) {
+            message.success('🗑️ Ejercicio eliminado');
+            loadRoutines();
+          }
+        } catch (error) {
+          message.error('Error al eliminar el ejercicio');
+        }
       }
-    } catch (error) {
-      message.error({ content: 'Error de conexión al eliminar el ejercicio', key: 'delete-exercise' });
-    }
+    });
   };
 
   const handleAddLog = async (values) => {
-    console.log('📝 Registrando progreso:', values, 'para ejercicio:', selectedExercise?.id);
     try {
       const response = await fetch('/api/workouts/logs', {
         method: 'POST',
@@ -218,53 +176,58 @@ export default function WorkoutsPage() {
         })
       });
 
-      const data = await response.json();
-
       if (response.ok) {
-        message.success('Progreso registrado');
+        message.success('🎯 Progreso registrado');
         setLogModalVisible(false);
         logForm.resetFields();
         loadRoutines();
       } else {
-        message.error(data.error || 'Error al registrar el progreso');
+        message.error('Error al registrar el progreso');
       }
     } catch (error) {
-      console.error('❌ Error:', error);
       message.error('Error al registrar el progreso');
     }
   };
 
   const viewProgress = async (exercise) => {
-    console.log('📊 Viendo progreso de:', exercise.name);
     setSelectedExercise(exercise);
     try {
       const response = await fetch(`/api/workouts/logs?exerciseId=${exercise.id}`);
       const logs = await response.json();
-      console.log('📊 Logs recibidos:', logs.length);
       setExerciseLogs(logs);
       setLogModalVisible(true);
     } catch (error) {
-      console.error('❌ Error al cargar progreso:', error);
       message.error('Error al cargar el progreso');
     }
   };
 
-  // Convertir rutinas al formato items de Collapse
-  const collapseItems = routines.map(routine => ({
+  // Calcular estadísticas
+  const totalExercises = routines.reduce((acc, r) => acc + (r.exercises?.length || 0), 0);
+  const totalLogs = routines.reduce((acc, r) => acc + (r.exercises?.reduce((sum, e) => sum + (e.logs?.length || 0), 0) || 0), 0);
+
+  const collapseItems = routines.map((routine, idx) => ({
     key: routine.id,
     label: (
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-        <Title level={4} style={{ margin: 0 }}>{routine.name}</Title>
+        <motion.div
+          initial={{ x: -20, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ delay: idx * 0.05 }}
+        >
+          <Title level={4} style={{ margin: 0, color: '#111827', fontWeight: 600 }}>
+            {routine.name}
+          </Title>
+        </motion.div>
         <div onClick={(e) => e.stopPropagation()}>
           <Space>
             <Button
               size="small"
               icon={<PlusOutlined />}
               onClick={() => {
-                console.log('➕ Agregar ejercicio a rutina:', routine.name, 'ID:', routine.id);
                 setSelectedRoutine(routine);
                 setExerciseModalVisible(true);
               }}
+              style={{ borderRadius: '12px' }}
             >
               Agregar ejercicio
             </Button>
@@ -272,22 +235,8 @@ export default function WorkoutsPage() {
               size="small"
               danger
               icon={<DeleteOutlined />}
-              onClick={(e) => {
-                e.stopPropagation();
-                console.log('🖱️ Click en botón eliminar rutina:', routine.id, routine.name);
-                Modal.confirm({
-                  title: '¿Eliminar rutina?',
-                  content: `¿Estás seguro de eliminar "${routine.name}"? Esta acción eliminará todos los ejercicios asociados y su historial.`,
-                  okText: 'Sí, eliminar',
-                  okType: 'danger',
-                  cancelText: 'Cancelar',
-                  onOk: () => {
-                    console.log('🔥 Modal confirm CONFIRMADO para rutina:', routine.id);
-                    handleDeleteRoutine(routine.id);
-                  },
-                  onCancel: () => console.log('❌ Modal cancelado para rutina:', routine.id)
-                });
-              }}
+              onClick={() => handleDeleteRoutine(routine.id)}
+              style={{ borderRadius: '12px' }}
             >
               Eliminar
             </Button>
@@ -296,129 +245,155 @@ export default function WorkoutsPage() {
       </div>
     ),
     children: (
-      <div>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
+      >
         {routine.description && (
-          <Text type="secondary" style={{ display: 'block', marginBottom: '20px' }}>
+          <Text type="secondary" style={{ display: 'block', marginBottom: '20px', color: '#6b7280' }}>
             {routine.description}
           </Text>
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {routine.exercises && routine.exercises.map(exercise => {
-            const lastLog = exercise.logs?.[0];
-            return (
-              <div
-                key={exercise.id}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  padding: '16px',
-                  background: '#f9fafb',
-                  borderRadius: '12px',
-                  border: '1px solid #e5e7eb'
-                }}
-              >
-                <div style={{ flex: 1 }}>
-                  <Text strong style={{ fontSize: '16px', display: 'block', marginBottom: '4px' }}>
-                    {exercise.name}
-                  </Text>
-                  {lastLog ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <Text type="secondary" style={{ fontSize: '12px' }}>
-                        Último registro: {dayjs(lastLog.date).fromNow()}
-                      </Text>
-                      <Space size={12}>
-                        <Tag color="blue">Reps: {lastLog.repetitions}</Tag>
-                        {lastLog.weight && <Tag color="orange">Peso: {lastLog.weight} kg</Tag>}
-                      </Space>
-                    </div>
-                  ) : (
-                    <Text type="secondary" style={{ fontSize: '12px' }}>
-                      Sin registros aún
-                    </Text>
-                  )}
-                </div>
-
-                <Space>
-                  <Button
-                    icon={<HistoryOutlined />}
-                    onClick={() => viewProgress(exercise)}
-                  >
-                    Ver progreso
-                  </Button>
-                  <Button
-                    type="primary"
-                    icon={<SaveOutlined />}
-                    onClick={() => {
-                      console.log('📝 Registrar progreso para:', exercise.name);
-                      setSelectedExercise(exercise);
-                      setLogModalVisible(true);
-                    }}
-                    style={{ backgroundColor: '#10b981', borderColor: '#10b981' }}
-                  >
-                    Registrar
-                  </Button>
-                  <Button 
-                    danger 
-                    icon={<DeleteOutlined />}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      console.log('🖱️ Click en botón eliminar ejercicio:', exercise.id, exercise.name);
-                      Modal.confirm({
-                        title: '¿Eliminar ejercicio?',
-                        content: `¿Eliminar "${exercise.name}"? Esto eliminará todo su historial de progreso.`,
-                        okText: 'Sí, eliminar',
-                        okType: 'danger',
-                        cancelText: 'Cancelar',
-                        onOk: () => {
-                          console.log('🔥 Modal confirm CONFIRMADO para ejercicio:', exercise.id);
-                          handleDeleteExercise(exercise.id, exercise.name);
-                        },
-                        onCancel: () => console.log('❌ Modal cancelado para ejercicio:', exercise.id)
-                      });
-                    }}
-                  >
-                    Eliminar
-                  </Button>
-                </Space>
-              </div>
-            );
-          })}
-
-          {(!routine.exercises || routine.exercises.length === 0) && (
-            <div style={{ textAlign: 'center', padding: '40px', color: '#9ca3af' }}>
-              <Text type="secondary">No hay ejercicios en esta rutina</Text>
-              <div style={{ marginTop: '12px' }}>
-                <Button
-                  size="small"
-                  icon={<PlusOutlined />}
-                  onClick={() => {
-                    console.log('➕ Agregar primer ejercicio a:', routine.name);
-                    setSelectedRoutine(routine);
-                    setExerciseModalVisible(true);
+          <AnimatePresence>
+            {routine.exercises?.map((exercise, index) => {
+              const lastLog = exercise.logs?.[0];
+              const progress = exercise.logs?.length || 0;
+              const maxProgress = 20; // Meta de 20 registros
+              const progressPercent = Math.min((progress / maxProgress) * 100, 100);
+              
+              return (
+                <motion.div
+                  key={exercise.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  transition={{ delay: index * 0.05 }}
+                  whileHover={{ x: 4 }}
+                  onHoverStart={() => setHoveredExercise(exercise.id)}
+                  onHoverEnd={() => setHoveredExercise(null)}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: '20px',
+                    background: hoveredExercise === exercise.id ? '#f9fafb' : '#ffffff',
+                    borderRadius: '16px',
+                    border: '1px solid #e5e7eb',
+                    transition: 'all 0.2s ease'
                   }}
                 >
-                  Agregar primer ejercicio
-                </Button>
-              </div>
-            </div>
+                  <div style={{ flex: 1 }}>
+                    <Text strong style={{ fontSize: '16px', display: 'block', marginBottom: '8px', color: '#111827' }}>
+                      {exercise.name}
+                    </Text>
+                    {lastLog ? (
+                      <div>
+                        <Text type="secondary" style={{ fontSize: '12px', color: '#6b7280' }}>
+                          Último registro: {dayjs(lastLog.date).fromNow()}
+                        </Text>
+                        <div style={{ marginTop: '8px' }}>
+                          <Space size={12}>
+                            <Tag color="green" style={{ borderRadius: '12px', background: '#d1fae5', color: '#065f46', border: 'none' }}>
+                              Reps: {lastLog.repetitions}
+                            </Tag>
+                            {lastLog.weight && (
+                              <Tag color="orange" style={{ borderRadius: '12px', background: '#fed7aa', color: '#92400e', border: 'none' }}>
+                                Peso: {lastLog.weight} kg
+                              </Tag>
+                            )}
+                          </Space>
+                        </div>
+                        {progress > 0 && (
+                          <div style={{ marginTop: '12px' }}>
+                            <Progress 
+                              percent={progressPercent} 
+                              size="small" 
+                              strokeColor="#10b981"
+                              trailColor="#e5e7eb"
+                              showInfo={false}
+                            />
+                            <Text type="secondary" style={{ fontSize: '11px', color: '#9ca3af', marginTop: '4px', display: 'block' }}>
+                              {progress} registros totales
+                            </Text>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <Text type="secondary" style={{ fontSize: '12px', color: '#9ca3af' }}>
+                        Sin registros aún
+                      </Text>
+                    )}
+                  </div>
+
+                  <Space>
+                    <Button
+                      icon={<HistoryOutlined />}
+                      onClick={() => viewProgress(exercise)}
+                      style={{ borderRadius: '12px' }}
+                    >
+                      Ver progreso
+                    </Button>
+                    <Button
+                      type="primary"
+                      icon={<SaveOutlined />}
+                      onClick={() => {
+                        setSelectedExercise(exercise);
+                        setLogModalVisible(true);
+                      }}
+                      style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+                    >
+                      Registrar
+                    </Button>
+                    <Button 
+                      danger 
+                      icon={<DeleteOutlined />}
+                      onClick={() => handleDeleteExercise(exercise.id)}
+                      style={{ borderRadius: '12px' }}
+                    >
+                      Eliminar
+                    </Button>
+                  </Space>
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+
+          {(!routine.exercises || routine.exercises.length === 0) && (
+            <Empty
+              image={<ThunderboltOutlined style={{ fontSize: '48px', color: '#d1d5db' }} />}
+              description="No hay ejercicios en esta rutina"
+              style={{ padding: '40px' }}
+            >
+              <Button
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  setSelectedRoutine(routine);
+                  setExerciseModalVisible(true);
+                }}
+                style={{ borderRadius: '12px' }}
+              >
+                Agregar primer ejercicio
+              </Button>
+            </Empty>
           )}
         </div>
-      </div>
+      </motion.div>
     )
   }));
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#f9fafb' }}>
+      <div style={{ minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#ffffff' }}>
         <Spin size="large" />
       </div>
     );
   }
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#f9fafb' }}>
+    <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
       <Header style={{
         background: '#ffffff',
         borderBottom: '1px solid #e5e7eb',
@@ -434,50 +409,122 @@ export default function WorkoutsPage() {
               Volver
             </Button>
           </Link>
-          <Title level={4} style={{ margin: 0, color: '#111827' }}>
+          <Title level={4} style={{ margin: 0, color: '#111827', fontWeight: 600 }}>
             Rutinas de Ejercicio
           </Title>
         </Space>
         <Button
           type="primary"
           icon={<PlusOutlined />}
-          onClick={() => {
-            console.log('➕ Abrir modal nueva rutina');
-            setModalVisible(true);
-          }}
-          style={{ background: '#f59e0b', borderColor: '#f59e0b' }}
+          onClick={() => setModalVisible(true)}
+          style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
         >
           Nueva rutina
         </Button>
       </Header>
 
-      <Content style={{ padding: '24px' }}>
-        {routines.length === 0 ? (
-          <Card style={{ borderRadius: '16px', border: '1px solid #e5e7eb' }}>
-            <Empty
-              image={<FireOutlined style={{ fontSize: '64px', color: '#f59e0b' }} />}
-              description="No hay rutinas creadas"
-              style={{ padding: '60px 0' }}
+      <Content style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto', width: '100%' }}>
+        {/* Tarjetas de estadísticas */}
+        <Row gutter={16} style={{ marginBottom: '24px' }}>
+          <Col xs={24} sm={12}>
+            <motion.div
+              initial={{ y: -20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.1 }}
             >
-              <Button
-                type="primary"
-                icon={<PlusOutlined />}
-                onClick={() => setModalVisible(true)}
-                style={{ marginTop: '16px', background: '#f59e0b', borderColor: '#f59e0b' }}
+              <Card 
+                style={{ 
+                  borderRadius: '24px', 
+                  border: '1px solid #e5e7eb',
+                  boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
+                }}
               >
-                Crear primera rutina
-              </Button>
-            </Empty>
-          </Card>
+                <Space>
+                  <FireOutlined style={{ fontSize: '24px', color: '#f59e0b' }} />
+                  <div>
+                    <Text type="secondary" style={{ color: '#6b7280' }}>Total rutinas</Text>
+                    <Title level={3} style={{ margin: 0, color: '#111827' }}>{routines.length}</Title>
+                  </div>
+                </Space>
+              </Card>
+            </motion.div>
+          </Col>
+          <Col xs={24} sm={12}>
+            <motion.div
+              initial={{ y: -20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.2 }}
+            >
+              <Card 
+                style={{ 
+                  borderRadius: '24px', 
+                  border: '1px solid #e5e7eb',
+                  boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
+                }}
+              >
+                <Space>
+                  <TrophyOutlined style={{ fontSize: '24px', color: '#10b981' }} />
+                  <div>
+                    <Text type="secondary" style={{ color: '#6b7280' }}>Total ejercicios</Text>
+                    <Title level={3} style={{ margin: 0, color: '#111827' }}>{totalExercises}</Title>
+                  </div>
+                </Space>
+              </Card>
+            </motion.div>
+          </Col>
+        </Row>
+
+        {routines.length === 0 ? (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+          >
+            <Card 
+              style={{ 
+                borderRadius: '24px', 
+                border: '1px solid #e5e7eb',
+                boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
+              }}
+            >
+              <Empty
+                image={<FireOutlined style={{ fontSize: '64px', color: '#d1d5db' }} />}
+                description="No hay rutinas creadas"
+                style={{ padding: '60px 0' }}
+              >
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={() => setModalVisible(true)}
+                  style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+                >
+                  Crear primera rutina
+                </Button>
+              </Empty>
+            </Card>
+          </motion.div>
         ) : (
-          <Card style={{ borderRadius: '16px', border: '1px solid #e5e7eb' }}>
-            <Collapse
-              items={collapseItems}
-              defaultActiveKey={collapseItems[0]?.key ? [collapseItems[0].key] : []}
-              bordered={false}
-              style={{ background: 'transparent' }}
-            />
-          </Card>
+          <motion.div
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.4 }}
+          >
+            <Card 
+              style={{ 
+                borderRadius: '24px', 
+                border: '1px solid #e5e7eb',
+                boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+                overflow: 'hidden'
+              }}
+            >
+              <Collapse
+                items={collapseItems}
+                defaultActiveKey={collapseItems[0]?.key ? [collapseItems[0].key] : []}
+                bordered={false}
+                style={{ background: 'transparent' }}
+                expandIconPlacement="end"
+              />
+            </Card>
+          </motion.div>
         )}
       </Content>
 
@@ -486,11 +533,11 @@ export default function WorkoutsPage() {
         title="Nueva rutina"
         open={modalVisible}
         onCancel={() => {
-          console.log('❌ Cancelar creación de rutina');
           setModalVisible(false);
           newRoutineForm.resetFields();
         }}
         footer={null}
+        style={{ borderRadius: '16px' }}
       >
         <Form form={newRoutineForm} layout="vertical" onFinish={handleCreateRoutine}>
           <Form.Item
@@ -498,15 +545,27 @@ export default function WorkoutsPage() {
             label="Nombre de la rutina"
             rules={[{ required: true, message: 'Ingresa un nombre' }]}
           >
-            <Input placeholder="Ej: Rutina de fuerza, Cardio, etc." />
+            <Input 
+              placeholder="Ej: Rutina de fuerza, Cardio, etc." 
+              style={{ borderRadius: '12px' }}
+              autoFocus
+            />
           </Form.Item>
           <Form.Item name="description" label="Descripción">
-            <Input.TextArea rows={3} placeholder="Describe tu rutina" />
+            <Input.TextArea 
+              rows={3} 
+              placeholder="Describe tu rutina" 
+              style={{ borderRadius: '12px' }}
+            />
           </Form.Item>
           <Form.Item>
             <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
               <Button onClick={() => setModalVisible(false)}>Cancelar</Button>
-              <Button type="primary" htmlType="submit" style={{ background: '#f59e0b', borderColor: '#f59e0b' }}>
+              <Button 
+                type="primary" 
+                htmlType="submit" 
+                style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+              >
                 Crear
               </Button>
             </Space>
@@ -519,11 +578,11 @@ export default function WorkoutsPage() {
         title={`Agregar ejercicio a ${selectedRoutine?.name}`}
         open={exerciseModalVisible}
         onCancel={() => {
-          console.log('❌ Cancelar creación de ejercicio');
           setExerciseModalVisible(false);
           newExerciseForm.resetFields();
         }}
         footer={null}
+        style={{ borderRadius: '16px' }}
       >
         <Form form={newExerciseForm} layout="vertical" onFinish={handleCreateExercise}>
           <Form.Item
@@ -531,12 +590,20 @@ export default function WorkoutsPage() {
             label="Nombre del ejercicio"
             rules={[{ required: true, message: 'Ingresa un nombre' }]}
           >
-            <Input placeholder="Ej: Sentadillas, Press banca, etc." />
+            <Input 
+              placeholder="Ej: Sentadillas, Press banca, etc." 
+              style={{ borderRadius: '12px' }}
+              autoFocus
+            />
           </Form.Item>
           <Form.Item>
             <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
               <Button onClick={() => setExerciseModalVisible(false)}>Cancelar</Button>
-              <Button type="primary" htmlType="submit" style={{ background: '#f59e0b', borderColor: '#f59e0b' }}>
+              <Button 
+                type="primary" 
+                htmlType="submit" 
+                style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+              >
                 Agregar
               </Button>
             </Space>
@@ -549,13 +616,13 @@ export default function WorkoutsPage() {
         title={`Registrar progreso - ${selectedExercise?.name}`}
         open={logModalVisible}
         onCancel={() => {
-          console.log('❌ Cancelar registro de progreso');
           setLogModalVisible(false);
           logForm.resetFields();
           setExerciseLogs([]);
         }}
         footer={null}
         width={700}
+        style={{ borderRadius: '16px' }}
       >
         <Form form={logForm} layout="vertical" onFinish={handleAddLog}>
           <Row gutter={16}>
@@ -565,22 +632,39 @@ export default function WorkoutsPage() {
                 label="Repeticiones"
                 rules={[{ required: true, message: 'Ingresa las repeticiones' }]}
               >
-                <InputNumber min={0} style={{ width: '100%' }} placeholder="Número de repeticiones" />
+                <InputNumber 
+                  min={0} 
+                  style={{ width: '100%', borderRadius: '12px' }} 
+                  placeholder="Número de repeticiones" 
+                />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item name="weight" label="Peso (kg)">
-                <InputNumber min={0} step={0.5} style={{ width: '100%' }} placeholder="Peso utilizado" />
+                <InputNumber 
+                  min={0} 
+                  step={0.5} 
+                  style={{ width: '100%', borderRadius: '12px' }} 
+                  placeholder="Peso utilizado" 
+                />
               </Form.Item>
             </Col>
           </Row>
           <Form.Item name="notes" label="Notas">
-            <Input.TextArea rows={2} placeholder="Sensaciones, dificultad, etc." />
+            <Input.TextArea 
+              rows={2} 
+              placeholder="Sensaciones, dificultad, etc." 
+              style={{ borderRadius: '12px' }}
+            />
           </Form.Item>
           <Form.Item>
             <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
               <Button onClick={() => setLogModalVisible(false)}>Cancelar</Button>
-              <Button type="primary" htmlType="submit" style={{ backgroundColor: '#10b981', borderColor: '#10b981' }}>
+              <Button 
+                type="primary" 
+                htmlType="submit" 
+                style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+              >
                 Registrar
               </Button>
             </Space>
@@ -589,17 +673,17 @@ export default function WorkoutsPage() {
 
         {exerciseLogs.length > 0 && (
           <div style={{ marginTop: '24px' }}>
-            <Title level={5}>Historial de progreso</Title>
+            <Title level={5} style={{ color: '#111827' }}>Historial de progreso</Title>
             <Timeline
               items={exerciseLogs.slice(0, 10).map(log => ({
                 children: (
                   <div>
-                    <Text strong>{dayjs(log.date).format('DD/MM/YYYY HH:mm')}</Text>
-                    <div>
-                      <Text>Repeticiones: {log.repetitions}</Text>
-                      {log.weight && <Text style={{ marginLeft: '16px' }}>Peso: {log.weight} kg</Text>}
+                    <Text strong style={{ color: '#111827' }}>{dayjs(log.date).format('DD/MM/YYYY HH:mm')}</Text>
+                    <div style={{ marginTop: '4px' }}>
+                      <Text style={{ color: '#6b7280' }}>Repeticiones: {log.repetitions}</Text>
+                      {log.weight && <Text style={{ marginLeft: '16px', color: '#6b7280' }}>Peso: {log.weight} kg</Text>}
                     </div>
-                    {log.notes && <Text type="secondary">{log.notes}</Text>}
+                    {log.notes && <Text type="secondary" style={{ color: '#9ca3af', marginTop: '4px', display: 'block' }}>{log.notes}</Text>}
                   </div>
                 )
               }))}
