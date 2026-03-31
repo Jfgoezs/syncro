@@ -11,7 +11,7 @@ datasource db {
 // Módulo 1: Tareas Diarias
 model Task {
   id          String   @id @default(cuid())
-  name        String   @unique // Asegura que no haya tareas duplicadas
+  name        String   @unique
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -27,7 +27,7 @@ model DailyTask {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   
-  task        Task     @relation(fields: [taskId], references: [id])
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
   
   @@unique([date, taskId])
 }
@@ -62,10 +62,10 @@ model Exercise {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   
-  routine     WorkoutRoutine @relation(fields: [routineId], references: [id])
+  routine     WorkoutRoutine @relation(fields: [routineId], references: [id], onDelete: Cascade)
   logs        ExerciseLog[]
   
-  @@unique([routineId, name]) // Evita ejercicios duplicados en la misma rutina
+  @@unique([routineId, name])
 }
 
 model ExerciseLog {
@@ -77,5 +77,5 @@ model ExerciseLog {
   notes       String?
   createdAt   DateTime @default(now())
   
-  exercise    Exercise @relation(fields: [exerciseId], references: [id])
+  exercise    Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
 }

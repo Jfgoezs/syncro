@@ -10,7 +10,6 @@ import {
   Input,
   message,
   Space,
-  Popconfirm,
   Typography,
   Spin,
   Collapse,
@@ -39,7 +38,6 @@ dayjs.locale('es');
 
 const { Header, Content } = Layout;
 const { Title, Text } = Typography;
-const { Panel } = Collapse;
 
 export default function WorkoutsPage() {
   const [routines, setRoutines] = useState([]);
@@ -55,22 +53,28 @@ export default function WorkoutsPage() {
   const [logForm] = Form.useForm();
 
   useEffect(() => {
+    console.log('🚀 WorkoutsPage montado');
     loadRoutines();
   }, []);
 
   const loadRoutines = async () => {
+    console.log('🔄 Cargando rutinas...');
     setLoading(true);
     try {
       const response = await fetch('/api/workouts/routines');
+      console.log('📡 Response status:', response.status);
       const data = await response.json();
+      console.log('📦 Datos recibidos:', data);
       setRoutines(data);
     } catch (error) {
+      console.error('❌ Error al cargar rutinas:', error);
       message.error('Error al cargar las rutinas');
     }
     setLoading(false);
   };
 
   const handleCreateRoutine = async (values) => {
+    console.log('📝 Creando rutina:', values);
     try {
       const response = await fetch('/api/workouts/routines', {
         method: 'POST',
@@ -78,45 +82,72 @@ export default function WorkoutsPage() {
         body: JSON.stringify(values)
       });
 
+      console.log('📡 Response status:', response.status);
+      const data = await response.json();
+      console.log('📦 Respuesta:', data);
+
       if (response.ok) {
         message.success('Rutina creada');
         setModalVisible(false);
         newRoutineForm.resetFields();
         loadRoutines();
+      } else {
+        message.error(data.error || 'Error al crear la rutina');
       }
     } catch (error) {
+      console.error('❌ Error:', error);
       message.error('Error al crear la rutina');
     }
   };
 
-const handleDeleteRoutine = async (id) => {
-  try {
-    // Mostrar loading
-    message.loading({ content: 'Eliminando rutina...', key: 'deleteRoutine' });
+  const handleDeleteRoutine = async (id) => {
+    console.log('🚀 ===== ELIMINAR RUTINA =====');
+    console.log('🚀 ID recibido:', id);
+    console.log('🚀 Tipo de ID:', typeof id);
     
-    const response = await fetch(`/api/workouts/routines/${id}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    });
-    
-    const data = await response.json();
-    
-    if (response.ok) {
-      message.success({ content: 'Rutina eliminada exitosamente', key: 'deleteRoutine' });
-      // Recargar la lista de rutinas
-      await loadRoutines();
-    } else {
-      message.error({ content: data.error || 'Error al eliminar la rutina', key: 'deleteRoutine' });
+    if (!id) {
+      console.error('❌ ID no válido');
+      message.error('ID de rutina no válido');
+      return;
     }
-  } catch (error) {
-    console.error('Error:', error);
-    message.error({ content: 'Error al eliminar la rutina', key: 'deleteRoutine' });
-  }
-};
+
+    try {
+      message.loading({ content: 'Eliminando rutina...', key: 'delete' });
+      
+      const url = `/api/workouts/routines/${id}`;
+      console.log('🚀 URL:', url);
+      
+      const response = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      console.log('🚀 Response status:', response.status);
+      console.log('🚀 Response headers:', Object.fromEntries(response.headers.entries()));
+      
+      const data = await response.json();
+      console.log('🚀 Response data:', data);
+      
+      if (response.ok && data.success) {
+        message.success({ content: '✅ Rutina eliminada correctamente', key: 'delete' });
+        console.log('✅ Recargando rutinas...');
+        await loadRoutines();
+      } else {
+        console.error('❌ Error del servidor:', data.error);
+        message.error({ content: data.error || 'Error al eliminar', key: 'delete' });
+      }
+    } catch (error) {
+      console.error('❌ Error en la petición:', error);
+      console.error('❌ Stack:', error.stack);
+      message.error({ content: 'Error de conexión al eliminar la rutina', key: 'delete' });
+    }
+    console.log('🚀 ===== FIN ELIMINAR RUTINA =====');
+  };
 
   const handleCreateExercise = async (values) => {
+    console.log('📝 Creando ejercicio:', values, 'para rutina:', selectedRoutine?.id);
     try {
       const response = await fetch('/api/workouts/exercises', {
         method: 'POST',
@@ -127,33 +158,56 @@ const handleDeleteRoutine = async (id) => {
         })
       });
 
+      console.log('📡 Response status:', response.status);
+      const data = await response.json();
+      console.log('📦 Respuesta:', data);
+
       if (response.ok) {
         message.success('Ejercicio agregado');
         setExerciseModalVisible(false);
         newExerciseForm.resetFields();
         loadRoutines();
+      } else {
+        message.error(data.error || 'Error al agregar el ejercicio');
       }
     } catch (error) {
+      console.error('❌ Error:', error);
       message.error('Error al agregar el ejercicio');
     }
   };
 
-  const handleDeleteExercise = async (id) => {
+  const handleDeleteExercise = async (id, exerciseName) => {
+    
+    if (!id) {
+      console.error('❌ ID no válido');
+      message.error('ID de ejercicio no válido');
+      return;
+    }
+
     try {
-      const response = await fetch(`/api/workouts/exercises/${id}`, {
-        method: 'DELETE'
+      message.loading({ content: 'Eliminando ejercicio...', key: 'delete-exercise' });
+      
+      const url = `/api/workouts/exercises/${id}`;
+      
+      const response = await fetch(url, {
+        method: 'DELETE',
       });
 
-      if (response.ok) {
-        message.success('Ejercicio eliminado');
-        loadRoutines();
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        message.success({ content: '✅ Ejercicio eliminado correctamente', key: 'delete-exercise' });
+        await loadRoutines();
+      } else {
+        message.error({ content: data.error || 'Error al eliminar el ejercicio', key: 'delete-exercise' });
       }
     } catch (error) {
-      message.error('Error al eliminar el ejercicio');
+      message.error({ content: 'Error de conexión al eliminar el ejercicio', key: 'delete-exercise' });
     }
   };
 
   const handleAddLog = async (values) => {
+    console.log('📝 Registrando progreso:', values, 'para ejercicio:', selectedExercise?.id);
     try {
       const response = await fetch('/api/workouts/logs', {
         method: 'POST',
@@ -164,25 +218,33 @@ const handleDeleteRoutine = async (id) => {
         })
       });
 
+      const data = await response.json();
+
       if (response.ok) {
         message.success('Progreso registrado');
         setLogModalVisible(false);
         logForm.resetFields();
         loadRoutines();
+      } else {
+        message.error(data.error || 'Error al registrar el progreso');
       }
     } catch (error) {
+      console.error('❌ Error:', error);
       message.error('Error al registrar el progreso');
     }
   };
 
   const viewProgress = async (exercise) => {
+    console.log('📊 Viendo progreso de:', exercise.name);
     setSelectedExercise(exercise);
     try {
       const response = await fetch(`/api/workouts/logs?exerciseId=${exercise.id}`);
       const logs = await response.json();
+      console.log('📊 Logs recibidos:', logs.length);
       setExerciseLogs(logs);
       setLogModalVisible(true);
     } catch (error) {
+      console.error('❌ Error al cargar progreso:', error);
       message.error('Error al cargar el progreso');
     }
   };
@@ -191,35 +253,46 @@ const handleDeleteRoutine = async (id) => {
   const collapseItems = routines.map(routine => ({
     key: routine.id,
     label: (
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
         <Title level={4} style={{ margin: 0 }}>{routine.name}</Title>
-        <Space>
-          <Button
-            size="small"
-            icon={<PlusOutlined />}
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedRoutine(routine);
-              setExerciseModalVisible(true);
-            }}
-          >
-            Agregar ejercicio
-          </Button>
-          <Popconfirm
-            title="¿Eliminar rutina?"
-            onConfirm={() => handleDeleteRoutine(routine.id)}
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div onClick={(e) => e.stopPropagation()}>
+          <Space>
+            <Button
+              size="small"
+              icon={<PlusOutlined />}
+              onClick={() => {
+                console.log('➕ Agregar ejercicio a rutina:', routine.name, 'ID:', routine.id);
+                setSelectedRoutine(routine);
+                setExerciseModalVisible(true);
+              }}
+            >
+              Agregar ejercicio
+            </Button>
             <Button
               size="small"
               danger
               icon={<DeleteOutlined />}
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                console.log('🖱️ Click en botón eliminar rutina:', routine.id, routine.name);
+                Modal.confirm({
+                  title: '¿Eliminar rutina?',
+                  content: `¿Estás seguro de eliminar "${routine.name}"? Esta acción eliminará todos los ejercicios asociados y su historial.`,
+                  okText: 'Sí, eliminar',
+                  okType: 'danger',
+                  cancelText: 'Cancelar',
+                  onOk: () => {
+                    console.log('🔥 Modal confirm CONFIRMADO para rutina:', routine.id);
+                    handleDeleteRoutine(routine.id);
+                  },
+                  onCancel: () => console.log('❌ Modal cancelado para rutina:', routine.id)
+                });
+              }}
             >
               Eliminar
             </Button>
-          </Popconfirm>
-        </Space>
+          </Space>
+        </div>
       </div>
     ),
     children: (
@@ -229,10 +302,9 @@ const handleDeleteRoutine = async (id) => {
             {routine.description}
           </Text>
         )}
-        
-        {/* Reemplazamos List con divs flex */}
+
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          {routine.exercises.map(exercise => {
+          {routine.exercises && routine.exercises.map(exercise => {
             const lastLog = exercise.logs?.[0];
             return (
               <div
@@ -252,7 +324,7 @@ const handleDeleteRoutine = async (id) => {
                     {exercise.name}
                   </Text>
                   {lastLog ? (
-                    <Space direction="vertical" size={4}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                       <Text type="secondary" style={{ fontSize: '12px' }}>
                         Último registro: {dayjs(lastLog.date).fromNow()}
                       </Text>
@@ -260,14 +332,14 @@ const handleDeleteRoutine = async (id) => {
                         <Tag color="blue">Reps: {lastLog.repetitions}</Tag>
                         {lastLog.weight && <Tag color="orange">Peso: {lastLog.weight} kg</Tag>}
                       </Space>
-                    </Space>
+                    </div>
                   ) : (
                     <Text type="secondary" style={{ fontSize: '12px' }}>
                       Sin registros aún
                     </Text>
                   )}
                 </div>
-                
+
                 <Space>
                   <Button
                     icon={<HistoryOutlined />}
@@ -279,29 +351,57 @@ const handleDeleteRoutine = async (id) => {
                     type="primary"
                     icon={<SaveOutlined />}
                     onClick={() => {
+                      console.log('📝 Registrar progreso para:', exercise.name);
                       setSelectedExercise(exercise);
                       setLogModalVisible(true);
                     }}
-                    style={{ backgroundColor: '#10b981' }}
+                    style={{ backgroundColor: '#10b981', borderColor: '#10b981' }}
                   >
                     Registrar
                   </Button>
-                  <Popconfirm
-                    title="¿Eliminar ejercicio?"
-                    onConfirm={() => handleDeleteExercise(exercise.id)}
+                  <Button 
+                    danger 
+                    icon={<DeleteOutlined />}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      console.log('🖱️ Click en botón eliminar ejercicio:', exercise.id, exercise.name);
+                      Modal.confirm({
+                        title: '¿Eliminar ejercicio?',
+                        content: `¿Eliminar "${exercise.name}"? Esto eliminará todo su historial de progreso.`,
+                        okText: 'Sí, eliminar',
+                        okType: 'danger',
+                        cancelText: 'Cancelar',
+                        onOk: () => {
+                          console.log('🔥 Modal confirm CONFIRMADO para ejercicio:', exercise.id);
+                          handleDeleteExercise(exercise.id, exercise.name);
+                        },
+                        onCancel: () => console.log('❌ Modal cancelado para ejercicio:', exercise.id)
+                      });
+                    }}
                   >
-                    <Button danger icon={<DeleteOutlined />}>
-                      Eliminar
-                    </Button>
-                  </Popconfirm>
+                    Eliminar
+                  </Button>
                 </Space>
               </div>
             );
           })}
-          
-          {routine.exercises.length === 0 && (
+
+          {(!routine.exercises || routine.exercises.length === 0) && (
             <div style={{ textAlign: 'center', padding: '40px', color: '#9ca3af' }}>
               <Text type="secondary">No hay ejercicios en esta rutina</Text>
+              <div style={{ marginTop: '12px' }}>
+                <Button
+                  size="small"
+                  icon={<PlusOutlined />}
+                  onClick={() => {
+                    console.log('➕ Agregar primer ejercicio a:', routine.name);
+                    setSelectedRoutine(routine);
+                    setExerciseModalVisible(true);
+                  }}
+                >
+                  Agregar primer ejercicio
+                </Button>
+              </div>
             </div>
           )}
         </div>
@@ -341,7 +441,10 @@ const handleDeleteRoutine = async (id) => {
         <Button
           type="primary"
           icon={<PlusOutlined />}
-          onClick={() => setModalVisible(true)}
+          onClick={() => {
+            console.log('➕ Abrir modal nueva rutina');
+            setModalVisible(true);
+          }}
           style={{ background: '#f59e0b', borderColor: '#f59e0b' }}
         >
           Nueva rutina
@@ -370,7 +473,7 @@ const handleDeleteRoutine = async (id) => {
           <Card style={{ borderRadius: '16px', border: '1px solid #e5e7eb' }}>
             <Collapse
               items={collapseItems}
-              defaultActiveKey={[collapseItems[0]?.key]}
+              defaultActiveKey={collapseItems[0]?.key ? [collapseItems[0].key] : []}
               bordered={false}
               style={{ background: 'transparent' }}
             />
@@ -383,6 +486,7 @@ const handleDeleteRoutine = async (id) => {
         title="Nueva rutina"
         open={modalVisible}
         onCancel={() => {
+          console.log('❌ Cancelar creación de rutina');
           setModalVisible(false);
           newRoutineForm.resetFields();
         }}
@@ -415,6 +519,7 @@ const handleDeleteRoutine = async (id) => {
         title={`Agregar ejercicio a ${selectedRoutine?.name}`}
         open={exerciseModalVisible}
         onCancel={() => {
+          console.log('❌ Cancelar creación de ejercicio');
           setExerciseModalVisible(false);
           newExerciseForm.resetFields();
         }}
@@ -444,8 +549,10 @@ const handleDeleteRoutine = async (id) => {
         title={`Registrar progreso - ${selectedExercise?.name}`}
         open={logModalVisible}
         onCancel={() => {
+          console.log('❌ Cancelar registro de progreso');
           setLogModalVisible(false);
           logForm.resetFields();
+          setExerciseLogs([]);
         }}
         footer={null}
         width={700}
@@ -487,7 +594,7 @@ const handleDeleteRoutine = async (id) => {
               items={exerciseLogs.slice(0, 10).map(log => ({
                 children: (
                   <div>
-                    <Text strong>{dayjs(log.date).format('DD/MM/YYYY')}</Text>
+                    <Text strong>{dayjs(log.date).format('DD/MM/YYYY HH:mm')}</Text>
                     <div>
                       <Text>Repeticiones: {log.repetitions}</Text>
                       {log.weight && <Text style={{ marginLeft: '16px' }}>Peso: {log.weight} kg</Text>}

@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import {
   Layout,
-  List,
   Checkbox,
   Button,
   Modal,
@@ -107,18 +106,31 @@ export default function TasksPage() {
   };
 
   const handleDeleteTask = async (taskId) => {
-    try {
-      const response = await fetch(`/api/tasks/${taskId}`, {
-        method: 'DELETE'
-      });
+    Modal.confirm({
+      title: '¿Eliminar tarea?',
+      content: '¿Estás seguro de que quieres eliminar esta tarea? Esta acción no se puede deshacer.',
+      okText: 'Sí, eliminar',
+      okType: 'danger',
+      cancelText: 'Cancelar',
+      onOk: async () => {
+        try {
+          const response = await fetch(`/api/tasks/${taskId}`, {
+            method: 'DELETE'
+          });
 
-      if (response.ok) {
-        message.success('Tarea eliminada');
-        loadData();
+          if (response.ok) {
+            message.success('Tarea eliminada');
+            loadData();
+          } else {
+            const error = await response.json();
+            message.error(error.error || 'Error al eliminar la tarea');
+          }
+        } catch (error) {
+          console.error('Error:', error);
+          message.error('Error al eliminar la tarea');
+        }
       }
-    } catch (error) {
-      message.error('Error al eliminar la tarea');
-    }
+    });
   };
 
   const getTaskCompletion = (taskId) => {
@@ -188,39 +200,68 @@ export default function TasksPage() {
                 <Spin size="large" />
               </div>
             ) : (
-              <List
-                dataSource={tasks}
-                renderItem={(task) => (
-                  <List.Item
-                    actions={[
-                      <Button
-                        key="delete"
-                        type="text"
-                        danger
-                        icon={<DeleteOutlined />}
-                        onClick={() => handleDeleteTask(task.id)}
-                      >
-                        Eliminar
-                      </Button>
-                    ]}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {tasks.map((task) => (
+                  <div
+                    key={task.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px 16px',
+                      borderBottom: '1px solid #f0f0f0',
+                      transition: 'all 0.3s',
+                      background: '#fff'
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = '#fafafa';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = '#fff';
+                    }}
                   >
-                    <Checkbox
-                      checked={getTaskCompletion(task.id)}
-                      onChange={(e) => handleTaskToggle(task.id, e.target.checked)}
-                      style={{ marginRight: '12px' }}
-                    />
-                    <Text
-                      style={{
-                        fontSize: '16px',
-                        textDecoration: getTaskCompletion(task.id) ? 'line-through' : 'none',
-                        color: getTaskCompletion(task.id) ? '#999' : '#000'
-                      }}
+                    <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+                      <Checkbox
+                        checked={getTaskCompletion(task.id)}
+                        onChange={(e) => handleTaskToggle(task.id, e.target.checked)}
+                        style={{ marginRight: '12px' }}
+                      />
+                      <Text
+                        style={{
+                          fontSize: '16px',
+                          textDecoration: getTaskCompletion(task.id) ? 'line-through' : 'none',
+                          color: getTaskCompletion(task.id) ? '#999' : '#000'
+                        }}
+                      >
+                        {task.name}
+                      </Text>
+                    </div>
+                    <Button
+                      type="text"
+                      danger
+                      icon={<DeleteOutlined />}
+                      onClick={() => handleDeleteTask(task.id)}
                     >
-                      {task.name}
-                    </Text>
-                  </List.Item>
+                      Eliminar
+                    </Button>
+                  </div>
+                ))}
+                
+                {tasks.length === 0 && (
+                  <div style={{ textAlign: 'center', padding: '40px', color: '#999' }}>
+                    <Text type="secondary">No hay tareas creadas</Text>
+                    <div style={{ marginTop: '12px' }}>
+                      <Button
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        onClick={() => setModalVisible(true)}
+                      >
+                        Crear primera tarea
+                      </Button>
+                    </div>
+                  </div>
                 )}
-              />
+              </div>
             )}
           </Space>
         </Card>

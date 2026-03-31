@@ -3,15 +3,55 @@ import { NextResponse } from 'next/server';
 
 const prisma = new PrismaClient();
 
-// DELETE - Eliminar ejercicio
 export async function DELETE(request, { params }) {
+  
   try {
-    const { id } = params;
-    await prisma.exercise.delete({
-      where: { id }
+    const { id } = await params;
+    
+    
+    if (!id) {
+      console.log('❌ ID no proporcionado');
+      return NextResponse.json({ 
+        success: false, 
+        error: 'ID no proporcionado' 
+      }, { status: 400 });
+    }
+    
+    // Verificar si el ejercicio existe
+    const existingExercise = await prisma.exercise.findUnique({
+      where: { id: id },
+      include: {
+        logs: true
+      }
     });
-    return NextResponse.json({ message: 'Ejercicio eliminado' });
+    
+    if (!existingExercise) {
+      console.log('❌ Ejercicio no encontrado:', id);
+      return NextResponse.json({ 
+        success: false, 
+        error: 'Ejercicio no encontrado' 
+      }, { status: 404 });
+    }
+    
+    // Eliminar el ejercicio
+    await prisma.exercise.delete({
+      where: { id: id }
+    });
+    
+    
+    return NextResponse.json({ 
+      success: true, 
+      message: 'Ejercicio eliminado correctamente',
+      deletedLogs: existingExercise.logs.length
+    });
+    
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    
+    return NextResponse.json({ 
+      success: false, 
+      error: error.message 
+    }, { status: 500 });
+  } finally {
+    await prisma.$disconnect();
   }
 }

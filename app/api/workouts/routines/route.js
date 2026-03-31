@@ -22,6 +22,7 @@ export async function GET() {
     });
     return NextResponse.json(routines);
   } catch (error) {
+    console.error('Error GET:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
@@ -39,6 +40,7 @@ export async function POST(request) {
     });
     return NextResponse.json(routine);
   } catch (error) {
+    console.error('Error POST:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

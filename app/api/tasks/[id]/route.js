@@ -3,15 +3,17 @@ import { NextResponse } from 'next/server';
 
 const prisma = new PrismaClient();
 
-// DELETE - Eliminar tarea
 export async function DELETE(request, { params }) {
   try {
-    const { id } = params;
+    const { id } = await params;
     await prisma.task.delete({
       where: { id }
     });
     return NextResponse.json({ message: 'Tarea eliminada' });
   } catch (error) {
+    console.error('Error al eliminar tarea:', error);
     return NextResponse.json({ error: error.message }, { status: 500 });
+  } finally {
+    await prisma.$disconnect();
   }
 }
