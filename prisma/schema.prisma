@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+  version  = "5.6.0"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Módulo 1: Tareas Diarias
+model Task {
+  id          String   @id @default(cuid())
+  name        String   @unique // Asegura que no haya tareas duplicadas
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  dailyTasks  DailyTask[]
+}
+
+model DailyTask {
+  id          String   @id @default(cuid())
+  date        DateTime
+  taskId      String
+  completed   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  task        Task     @relation(fields: [taskId], references: [id])
+  
+  @@unique([date, taskId])
+}
+
+// Módulo 2: Agenda/Eventos
+model Event {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  date        DateTime
+  emailSent   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Módulo 3: Rutinas de Ejercicio
+model WorkoutRoutine {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  exercises   Exercise[]
+}
+
+model Exercise {
+  id          String   @id @default(cuid())
+  name        String
+  routineId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  routine     WorkoutRoutine @relation(fields: [routineId], references: [id])
+  logs        ExerciseLog[]
+  
+  @@unique([routineId, name]) // Evita ejercicios duplicados en la misma rutina
+}
+
+model ExerciseLog {
+  id          String   @id @default(cuid())
+  exerciseId  String
+  date        DateTime @default(now())
+  repetitions Int
+  weight      Float?
+  notes       String?
+  createdAt   DateTime @default(now())
+  
+  exercise    Exercise @relation(fields: [exerciseId], references: [id])
+}
