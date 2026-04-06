@@ -21,7 +21,8 @@ import {
   Col,
   Empty,
   Tag,
-  Progress
+  Progress,
+  Grid
 } from 'antd';
 import {
   PlusOutlined,
@@ -43,8 +44,10 @@ dayjs.locale('es');
 
 const { Header, Content } = Layout;
 const { Title, Text } = Typography;
+const { useBreakpoint } = Grid;
 
 export default function WorkoutsPage() {
+  const screens = useBreakpoint();
   const [routines, setRoutines] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
@@ -57,6 +60,9 @@ export default function WorkoutsPage() {
   const [newExerciseForm] = Form.useForm();
   const [logForm] = Form.useForm();
   const [hoveredExercise, setHoveredExercise] = useState(null);
+
+  const isMobile = !screens.md;
+  const isTablet = screens.md && !screens.lg;
 
   useEffect(() => {
     loadRoutines();
@@ -201,42 +207,97 @@ export default function WorkoutsPage() {
     }
   };
 
-  // Calcular estadísticas
   const totalExercises = routines.reduce((acc, r) => acc + (r.exercises?.length || 0), 0);
   const totalLogs = routines.reduce((acc, r) => acc + (r.exercises?.reduce((sum, e) => sum + (e.logs?.length || 0), 0) || 0), 0);
+
+  // Componente de acciones para ejercicios (responsive)
+  const ExerciseActions = ({ exercise }) => (
+    <Space 
+      direction={isMobile ? "vertical" : "horizontal"}
+      size={isMobile ? 8 : 12}
+      style={{ width: isMobile ? '100%' : 'auto' }}
+    >
+      <Button
+        icon={<HistoryOutlined />}
+        onClick={() => viewProgress(exercise)}
+        style={{ borderRadius: '12px' }}
+        size={isMobile ? "small" : "middle"}
+        block={isMobile}
+      >
+        Ver progreso
+      </Button>
+      <Button
+        type="primary"
+        icon={<SaveOutlined />}
+        onClick={() => {
+          setSelectedExercise(exercise);
+          setLogModalVisible(true);
+        }}
+        style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+        size={isMobile ? "small" : "middle"}
+        block={isMobile}
+      >
+        Registrar
+      </Button>
+      <Button 
+        danger 
+        icon={<DeleteOutlined />}
+        onClick={() => handleDeleteExercise(exercise.id)}
+        style={{ borderRadius: '12px' }}
+        size={isMobile ? "small" : "middle"}
+        block={isMobile}
+      >
+        Eliminar
+      </Button>
+    </Space>
+  );
 
   const collapseItems = routines.map((routine, idx) => ({
     key: routine.id,
     label: (
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+      <div style={{ 
+        display: 'flex', 
+        flexDirection: isMobile ? 'column' : 'row',
+        justifyContent: 'space-between', 
+        alignItems: isMobile ? 'flex-start' : 'center', 
+        gap: isMobile ? '12px' : '0',
+        width: '100%' 
+      }}>
         <motion.div
           initial={{ x: -20, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={{ delay: idx * 0.05 }}
+          style={{ flex: 1 }}
         >
-          <Title level={4} style={{ margin: 0, color: '#111827', fontWeight: 600 }}>
+          <Title level={isMobile ? 5 : 4} style={{ margin: 0, color: '#111827', fontWeight: 600, wordBreak: 'break-word' }}>
             {routine.name}
           </Title>
         </motion.div>
-        <div onClick={(e) => e.stopPropagation()}>
-          <Space>
+        <div onClick={(e) => e.stopPropagation()} style={{ width: isMobile ? '100%' : 'auto' }}>
+          <Space 
+            direction={isMobile ? "vertical" : "horizontal"} 
+            size={isMobile ? 8 : 12}
+            style={{ width: isMobile ? '100%' : 'auto' }}
+          >
             <Button
-              size="small"
+              size={isMobile ? "small" : "middle"}
               icon={<PlusOutlined />}
               onClick={() => {
                 setSelectedRoutine(routine);
                 setExerciseModalVisible(true);
               }}
               style={{ borderRadius: '12px' }}
+              block={isMobile}
             >
               Agregar ejercicio
             </Button>
             <Button
-              size="small"
+              size={isMobile ? "small" : "middle"}
               danger
               icon={<DeleteOutlined />}
               onClick={() => handleDeleteRoutine(routine.id)}
               style={{ borderRadius: '12px' }}
+              block={isMobile}
             >
               Eliminar
             </Button>
@@ -251,7 +312,7 @@ export default function WorkoutsPage() {
         transition={{ duration: 0.3 }}
       >
         {routine.description && (
-          <Text type="secondary" style={{ display: 'block', marginBottom: '20px', color: '#6b7280' }}>
+          <Text type="secondary" style={{ display: 'block', marginBottom: '20px', color: '#6b7280', wordBreak: 'break-word' }}>
             {routine.description}
           </Text>
         )}
@@ -261,7 +322,7 @@ export default function WorkoutsPage() {
             {routine.exercises?.map((exercise, index) => {
               const lastLog = exercise.logs?.[0];
               const progress = exercise.logs?.length || 0;
-              const maxProgress = 20; // Meta de 20 registros
+              const maxProgress = 20;
               const progressPercent = Math.min((progress / maxProgress) * 100, 100);
               
               return (
@@ -271,31 +332,47 @@ export default function WorkoutsPage() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 20 }}
                   transition={{ delay: index * 0.05 }}
-                  whileHover={{ x: 4 }}
+                  whileHover={{ x: isMobile ? 0 : 4 }}
                   onHoverStart={() => setHoveredExercise(exercise.id)}
                   onHoverEnd={() => setHoveredExercise(null)}
                   style={{
                     display: 'flex',
+                    flexDirection: isMobile ? 'column' : 'row',
                     justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '20px',
+                    alignItems: isMobile ? 'stretch' : 'center',
+                    gap: isMobile ? '16px' : '20px',
+                    padding: isMobile ? '16px' : '20px',
                     background: hoveredExercise === exercise.id ? '#f9fafb' : '#ffffff',
                     borderRadius: '16px',
                     border: '1px solid #e5e7eb',
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  <div style={{ flex: 1 }}>
-                    <Text strong style={{ fontSize: '16px', display: 'block', marginBottom: '8px', color: '#111827' }}>
+                  {/* Información del ejercicio */}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Text strong style={{ 
+                      fontSize: isMobile ? '15px' : '16px', 
+                      display: 'block', 
+                      marginBottom: '8px', 
+                      color: '#111827',
+                      wordBreak: 'break-word',
+                      overflowWrap: 'break-word'
+                    }}>
                       {exercise.name}
                     </Text>
+                    
                     {lastLog ? (
                       <div>
-                        <Text type="secondary" style={{ fontSize: '12px', color: '#6b7280' }}>
+                        <Text type="secondary" style={{ fontSize: '12px', color: '#6b7280', display: 'block' }}>
                           Último registro: {dayjs(lastLog.date).fromNow()}
                         </Text>
                         <div style={{ marginTop: '8px' }}>
-                          <Space size={12}>
+                          <Space 
+                            size={8} 
+                            wrap={true}
+                            direction={isMobile ? "vertical" : "horizontal"}
+                            style={{ width: isMobile ? '100%' : 'auto' }}
+                          >
                             <Tag color="green" style={{ borderRadius: '12px', background: '#d1fae5', color: '#065f46', border: 'none' }}>
                               Reps: {lastLog.repetitions}
                             </Tag>
@@ -307,7 +384,7 @@ export default function WorkoutsPage() {
                           </Space>
                         </div>
                         {progress > 0 && (
-                          <div style={{ marginTop: '12px' }}>
+                          <div style={{ marginTop: '12px', maxWidth: '100%' }}>
                             <Progress 
                               percent={progressPercent} 
                               size="small" 
@@ -328,34 +405,8 @@ export default function WorkoutsPage() {
                     )}
                   </div>
 
-                  <Space>
-                    <Button
-                      icon={<HistoryOutlined />}
-                      onClick={() => viewProgress(exercise)}
-                      style={{ borderRadius: '12px' }}
-                    >
-                      Ver progreso
-                    </Button>
-                    <Button
-                      type="primary"
-                      icon={<SaveOutlined />}
-                      onClick={() => {
-                        setSelectedExercise(exercise);
-                        setLogModalVisible(true);
-                      }}
-                      style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
-                    >
-                      Registrar
-                    </Button>
-                    <Button 
-                      danger 
-                      icon={<DeleteOutlined />}
-                      onClick={() => handleDeleteExercise(exercise.id)}
-                      style={{ borderRadius: '12px' }}
-                    >
-                      Eliminar
-                    </Button>
-                  </Space>
+                  {/* Botones de acción */}
+                  <ExerciseActions exercise={exercise} />
                 </motion.div>
               );
             })}
@@ -365,7 +416,7 @@ export default function WorkoutsPage() {
             <Empty
               image={<ThunderboltOutlined style={{ fontSize: '48px', color: '#d1d5db' }} />}
               description="No hay ejercicios en esta rutina"
-              style={{ padding: '40px' }}
+              style={{ padding: isMobile ? '20px' : '40px' }}
             >
               <Button
                 icon={<PlusOutlined />}
@@ -397,19 +448,22 @@ export default function WorkoutsPage() {
       <Header style={{
         background: '#ffffff',
         borderBottom: '1px solid #e5e7eb',
-        padding: '0 24px',
+        padding: isMobile ? '0 16px' : '0 24px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        height: '64px'
+        height: isMobile ? 'auto' : '64px',
+        minHeight: isMobile ? '60px' : '64px',
+        flexWrap: 'wrap',
+        gap: isMobile ? '12px' : '0'
       }}>
-        <Space>
+        <Space size={isMobile ? 8 : 16} style={{ flexWrap: 'wrap' }}>
           <Link href="/">
             <Button icon={<ArrowLeftOutlined />} type="text">
               Volver
             </Button>
           </Link>
-          <Title level={4} style={{ margin: 0, color: '#111827', fontWeight: 600 }}>
+          <Title level={isMobile ? 5 : 4} style={{ margin: 0, color: '#111827', fontWeight: 600 }}>
             Rutinas de Ejercicio
           </Title>
         </Space>
@@ -418,14 +472,20 @@ export default function WorkoutsPage() {
           icon={<PlusOutlined />}
           onClick={() => setModalVisible(true)}
           style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+          size={isMobile ? "small" : "middle"}
         >
           Nueva rutina
         </Button>
       </Header>
 
-      <Content style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto', width: '100%' }}>
+      <Content style={{ 
+        padding: isMobile ? '16px' : '24px', 
+        maxWidth: '1200px', 
+        margin: '0 auto', 
+        width: '100%' 
+      }}>
         {/* Tarjetas de estadísticas */}
-        <Row gutter={16} style={{ marginBottom: '24px' }}>
+        <Row gutter={[16, 16]} style={{ marginBottom: '24px' }}>
           <Col xs={24} sm={12}>
             <motion.div
               initial={{ y: -20, opacity: 0 }}
@@ -438,12 +498,17 @@ export default function WorkoutsPage() {
                   border: '1px solid #e5e7eb',
                   boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
                 }}
+                bodyStyle={{ padding: isMobile ? '16px' : '24px' }}
               >
-                <Space>
-                  <FireOutlined style={{ fontSize: '24px', color: '#f59e0b' }} />
+                <Space size={isMobile ? 12 : 16}>
+                  <FireOutlined style={{ fontSize: isMobile ? '20px' : '24px', color: '#f59e0b' }} />
                   <div>
-                    <Text type="secondary" style={{ color: '#6b7280' }}>Total rutinas</Text>
-                    <Title level={3} style={{ margin: 0, color: '#111827' }}>{routines.length}</Title>
+                    <Text type="secondary" style={{ color: '#6b7280', fontSize: isMobile ? '12px' : '14px' }}>
+                      Total rutinas
+                    </Text>
+                    <Title level={isMobile ? 4 : 3} style={{ margin: 0, color: '#111827' }}>
+                      {routines.length}
+                    </Title>
                   </div>
                 </Space>
               </Card>
@@ -461,12 +526,17 @@ export default function WorkoutsPage() {
                   border: '1px solid #e5e7eb',
                   boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
                 }}
+                bodyStyle={{ padding: isMobile ? '16px' : '24px' }}
               >
-                <Space>
-                  <TrophyOutlined style={{ fontSize: '24px', color: '#10b981' }} />
+                <Space size={isMobile ? 12 : 16}>
+                  <TrophyOutlined style={{ fontSize: isMobile ? '20px' : '24px', color: '#10b981' }} />
                   <div>
-                    <Text type="secondary" style={{ color: '#6b7280' }}>Total ejercicios</Text>
-                    <Title level={3} style={{ margin: 0, color: '#111827' }}>{totalExercises}</Title>
+                    <Text type="secondary" style={{ color: '#6b7280', fontSize: isMobile ? '12px' : '14px' }}>
+                      Total ejercicios
+                    </Text>
+                    <Title level={isMobile ? 4 : 3} style={{ margin: 0, color: '#111827' }}>
+                      {totalExercises}
+                    </Title>
                   </div>
                 </Space>
               </Card>
@@ -485,11 +555,12 @@ export default function WorkoutsPage() {
                 border: '1px solid #e5e7eb',
                 boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
               }}
+              bodyStyle={{ padding: isMobile ? '20px' : '24px' }}
             >
               <Empty
-                image={<FireOutlined style={{ fontSize: '64px', color: '#d1d5db' }} />}
+                image={<FireOutlined style={{ fontSize: '48px', color: '#d1d5db' }} />}
                 description="No hay rutinas creadas"
-                style={{ padding: '60px 0' }}
+                style={{ padding: isMobile ? '20px 0' : '60px 0' }}
               >
                 <Button
                   type="primary"
@@ -515,6 +586,7 @@ export default function WorkoutsPage() {
                 boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
                 overflow: 'hidden'
               }}
+              bodyStyle={{ padding: isMobile ? '12px' : '24px' }}
             >
               <Collapse
                 items={collapseItems}
@@ -538,6 +610,7 @@ export default function WorkoutsPage() {
         }}
         footer={null}
         style={{ borderRadius: '16px' }}
+        width={isMobile ? '90%' : 520}
       >
         <Form form={newRoutineForm} layout="vertical" onFinish={handleCreateRoutine}>
           <Form.Item
@@ -583,6 +656,7 @@ export default function WorkoutsPage() {
         }}
         footer={null}
         style={{ borderRadius: '16px' }}
+        width={isMobile ? '90%' : 520}
       >
         <Form form={newExerciseForm} layout="vertical" onFinish={handleCreateExercise}>
           <Form.Item
@@ -621,12 +695,12 @@ export default function WorkoutsPage() {
           setExerciseLogs([]);
         }}
         footer={null}
-        width={700}
+        width={isMobile ? '90%' : 700}
         style={{ borderRadius: '16px' }}
       >
         <Form form={logForm} layout="vertical" onFinish={handleAddLog}>
-          <Row gutter={16}>
-            <Col span={12}>
+          <Row gutter={[16, 16]}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 name="repetitions"
                 label="Repeticiones"
@@ -639,7 +713,7 @@ export default function WorkoutsPage() {
                 />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item name="weight" label="Peso (kg)">
                 <InputNumber 
                   min={0} 
@@ -683,7 +757,7 @@ export default function WorkoutsPage() {
                       <Text style={{ color: '#6b7280' }}>Repeticiones: {log.repetitions}</Text>
                       {log.weight && <Text style={{ marginLeft: '16px', color: '#6b7280' }}>Peso: {log.weight} kg</Text>}
                     </div>
-                    {log.notes && <Text type="secondary" style={{ color: '#9ca3af', marginTop: '4px', display: 'block' }}>{log.notes}</Text>}
+                    {log.notes && <Text type="secondary" style={{ color: '#9ca3af', marginTop: '4px', display: 'block', wordBreak: 'break-word' }}>{log.notes}</Text>}
                   </div>
                 )
               }))}

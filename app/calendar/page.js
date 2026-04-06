@@ -18,10 +18,10 @@ import {
   Space,
   Popconfirm,
   Tag,
-  Row,
-  Col,
+  Grid,
   Segmented,
-  Empty
+  Empty,
+  Drawer
 } from 'antd';
 import {
   PlusOutlined,
@@ -32,7 +32,9 @@ import {
   UnorderedListOutlined,
   MailOutlined,
   CheckCircleOutlined,
-  CloseOutlined
+  CloseOutlined,
+  LeftOutlined,
+  RightOutlined
 } from '@ant-design/icons';
 import Link from 'next/link';
 import dayjs from 'dayjs';
@@ -44,8 +46,10 @@ dayjs.locale('es');
 const { Header, Content } = Layout;
 const { Title, Text } = Typography;
 const { TextArea } = Input;
+const { useBreakpoint } = Grid;
 
 export default function CalendarPage() {
+  const screens = useBreakpoint();
   const [events, setEvents] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
@@ -54,6 +58,9 @@ export default function CalendarPage() {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [hoveredEvent, setHoveredEvent] = useState(null);
+
+  const isMobile = !screens.md;
+  const isTablet = screens.md && !screens.lg;
 
   useEffect(() => {
     loadEvents();
@@ -202,30 +209,38 @@ export default function CalendarPage() {
     const weekDays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
     return (
-      <div style={{ background: '#ffffff', borderRadius: '24px', border: '1px solid #e5e7eb', overflow: 'hidden' }}>
+      <div style={{ 
+        background: '#ffffff', 
+        borderRadius: '24px', 
+        border: '1px solid #e5e7eb', 
+        overflow: 'auto',
+        maxHeight: isMobile ? '70vh' : 'auto'
+      }}>
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(7, 1fr)',
+          gridTemplateColumns: `repeat(7, minmax(${isMobile ? '40px' : '80px'}, 1fr))`,
           borderBottom: '1px solid #e5e7eb',
-          background: '#f9fafb'
+          background: '#f9fafb',
+          minWidth: isMobile ? '560px' : 'auto'
         }}>
           {weekDays.map(day => (
             <div key={day} style={{
-              padding: '12px 8px',
+              padding: isMobile ? '8px 4px' : '12px 8px',
               textAlign: 'center',
               fontWeight: 500,
-              fontSize: '13px',
+              fontSize: isMobile ? '11px' : '13px',
               color: '#6b7280'
             }}>
-              {day}
+              {isMobile ? day.substring(0, 3) : day}
             </div>
           ))}
         </div>
 
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(7, 1fr)',
-          backgroundColor: '#ffffff'
+          gridTemplateColumns: `repeat(7, minmax(${isMobile ? '40px' : '80px'}, 1fr))`,
+          backgroundColor: '#ffffff',
+          minWidth: isMobile ? '560px' : 'auto'
         }}>
           {days.map((day, index) => {
             const dayEvents = getEventsForDate(day);
@@ -238,10 +253,10 @@ export default function CalendarPage() {
                 whileHover={{ backgroundColor: '#f9fafb' }}
                 transition={{ duration: 0.2 }}
                 style={{
-                  minHeight: '120px',
+                  minHeight: isMobile ? '80px' : '120px',
                   borderRight: index % 7 !== 6 ? '1px solid #e5e7eb' : 'none',
                   borderBottom: '1px solid #e5e7eb',
-                  padding: '8px',
+                  padding: isMobile ? '4px' : '8px',
                   background: isCurrentMonth ? '#ffffff' : '#f9fafb',
                   cursor: 'pointer',
                   position: 'relative'
@@ -252,20 +267,20 @@ export default function CalendarPage() {
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  marginBottom: '8px'
+                  marginBottom: isMobile ? '4px' : '8px'
                 }}>
                   <Text style={{
-                    fontSize: '14px',
+                    fontSize: isMobile ? '12px' : '14px',
                     fontWeight: isToday ? 700 : 400,
                     color: isToday ? '#10b981' : (isCurrentMonth ? '#111827' : '#9ca3af'),
                     background: isToday ? '#d1fae5' : 'transparent',
-                    padding: '2px 6px',
+                    padding: isMobile ? '2px 4px' : '2px 6px',
                     borderRadius: '8px',
                     display: 'inline-block'
                   }}>
                     {day.date()}
                   </Text>
-                  {dayEvents.length > 0 && (
+                  {dayEvents.length > 0 && !isMobile && (
                     <Badge 
                       count={dayEvents.length} 
                       style={{ 
@@ -277,11 +292,23 @@ export default function CalendarPage() {
                       }}
                     />
                   )}
+                  {dayEvents.length > 0 && isMobile && (
+                    <div style={{
+                      background: '#10b981',
+                      color: 'white',
+                      borderRadius: '12px',
+                      padding: '2px 6px',
+                      fontSize: '10px',
+                      fontWeight: 'bold'
+                    }}>
+                      {dayEvents.length}
+                    </div>
+                  )}
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '2px' : '4px' }}>
                   <AnimatePresence>
-                    {dayEvents.slice(0, 3).map(event => (
+                    {dayEvents.slice(0, isMobile ? 2 : 3).map(event => (
                       <motion.div
                         key={event.id}
                         initial={{ opacity: 0, x: -10 }}
@@ -291,8 +318,8 @@ export default function CalendarPage() {
                         style={{
                           background: '#f3f4f6',
                           borderRadius: '8px',
-                          padding: '4px 6px',
-                          fontSize: '11px',
+                          padding: isMobile ? '2px 4px' : '4px 6px',
+                          fontSize: isMobile ? '9px' : '11px',
                           cursor: 'pointer',
                           transition: 'all 0.2s ease',
                           borderLeft: `3px solid ${getEventColor(event.title)}`,
@@ -307,11 +334,20 @@ export default function CalendarPage() {
                         onMouseEnter={() => setHoveredEvent(event.id)}
                         onMouseLeave={() => setHoveredEvent(null)}
                       >
-                        <div style={{ flex: 1, overflow: 'hidden' }}>
-                          <div style={{ fontWeight: 500, color: '#111827' }}>
-                            {dayjs(event.date).format('HH:mm')}
-                          </div>
-                          <div style={{ color: '#6b7280', fontSize: '10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <div style={{ flex: 1, overflow: 'hidden', minWidth: 0 }}>
+                          {!isMobile && (
+                            <div style={{ fontWeight: 500, color: '#111827' }}>
+                              {dayjs(event.date).format('HH:mm')}
+                            </div>
+                          )}
+                          <div style={{ 
+                            color: '#6b7280', 
+                            fontSize: isMobile ? '8px' : '10px', 
+                            overflow: 'hidden', 
+                            textOverflow: 'ellipsis', 
+                            whiteSpace: 'nowrap' 
+                          }}>
+                            {isMobile && dayjs(event.date).format('HH:mm') + ' '}
                             {event.title}
                           </div>
                         </div>
@@ -326,12 +362,12 @@ export default function CalendarPage() {
                         >
                           <CloseOutlined 
                             style={{ 
-                              fontSize: '10px', 
+                              fontSize: isMobile ? '8px' : '10px', 
                               color: '#9ca3af',
                               cursor: 'pointer',
                               padding: '4px',
                               borderRadius: '4px',
-                              opacity: hoveredEvent === event.id ? 1 : 0,
+                              opacity: hoveredEvent === event.id ? 1 : (isMobile ? 0.5 : 0),
                               transition: 'opacity 0.2s'
                             }}
                             onClick={(e) => e.stopPropagation()}
@@ -340,9 +376,9 @@ export default function CalendarPage() {
                       </motion.div>
                     ))}
                   </AnimatePresence>
-                  {dayEvents.length > 3 && (
-                    <Text style={{ fontSize: '10px', color: '#9ca3af', textAlign: 'center' }}>
-                      +{dayEvents.length - 3} más
+                  {dayEvents.length > (isMobile ? 2 : 3) && (
+                    <Text style={{ fontSize: isMobile ? '8px' : '10px', color: '#9ca3af', textAlign: 'center' }}>
+                      +{dayEvents.length - (isMobile ? 2 : 3)} más
                     </Text>
                   )}
                 </div>
@@ -364,30 +400,43 @@ export default function CalendarPage() {
     const hours = Array.from({ length: 24 }, (_, i) => i);
 
     return (
-      <div style={{ background: '#ffffff', borderRadius: '24px', border: '1px solid #e5e7eb', overflow: 'auto', maxHeight: '70vh' }}>
+      <div style={{ 
+        background: '#ffffff', 
+        borderRadius: '24px', 
+        border: '1px solid #e5e7eb', 
+        overflow: 'auto', 
+        maxHeight: '70vh'
+      }}>
         <div style={{
           display: 'grid',
-          gridTemplateColumns: '60px repeat(7, 1fr)',
+          gridTemplateColumns: isMobile ? '40px repeat(7, minmax(80px, 1fr))' : '60px repeat(7, 1fr)',
           borderBottom: '1px solid #e5e7eb',
           background: '#f9fafb',
           position: 'sticky',
           top: 0,
-          zIndex: 10
+          zIndex: 10,
+          minWidth: isMobile ? '600px' : 'auto'
         }}>
-          <div style={{ padding: '12px 8px', textAlign: 'center', fontWeight: 500, fontSize: '12px', color: '#6b7280' }}>
+          <div style={{ 
+            padding: isMobile ? '8px 4px' : '12px 8px', 
+            textAlign: 'center', 
+            fontWeight: 500, 
+            fontSize: isMobile ? '10px' : '12px', 
+            color: '#6b7280' 
+          }}>
             Hora
           </div>
           {days.map(day => (
             <div key={day.format('YYYY-MM-DD')} style={{
-              padding: '12px 8px',
+              padding: isMobile ? '8px 4px' : '12px 8px',
               textAlign: 'center',
               borderRight: '1px solid #e5e7eb',
               background: day.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD') ? '#d1fae5' : 'transparent'
             }}>
-              <div style={{ fontWeight: 600, fontSize: '14px', color: '#111827' }}>
-                {day.format('ddd')}
+              <div style={{ fontWeight: 600, fontSize: isMobile ? '12px' : '14px', color: '#111827' }}>
+                {isMobile ? day.format('ddd').substring(0, 2) : day.format('ddd')}
               </div>
-              <div style={{ fontSize: '12px', color: '#6b7280' }}>
+              <div style={{ fontSize: isMobile ? '10px' : '12px', color: '#6b7280' }}>
                 {day.date()}
               </div>
             </div>
@@ -397,13 +446,14 @@ export default function CalendarPage() {
         {hours.map(hour => (
           <div key={hour} style={{
             display: 'grid',
-            gridTemplateColumns: '60px repeat(7, 1fr)',
+            gridTemplateColumns: isMobile ? '40px repeat(7, minmax(80px, 1fr))' : '60px repeat(7, 1fr)',
             borderBottom: '1px solid #e5e7eb',
-            minHeight: '60px'
+            minHeight: isMobile ? '50px' : '60px',
+            minWidth: isMobile ? '600px' : 'auto'
           }}>
             <div style={{
-              padding: '8px',
-              fontSize: '11px',
+              padding: isMobile ? '4px' : '8px',
+              fontSize: isMobile ? '9px' : '11px',
               color: '#9ca3af',
               textAlign: 'center',
               borderRight: '1px solid #e5e7eb',
@@ -421,7 +471,7 @@ export default function CalendarPage() {
                   key={day.format('YYYY-MM-DD')}
                   whileHover={{ backgroundColor: '#f9fafb' }}
                   style={{
-                    padding: '4px',
+                    padding: isMobile ? '2px' : '4px',
                     borderRight: '1px solid #e5e7eb',
                     cursor: 'pointer',
                     background: day.format('YYYY-MM-DD') === dayjs().format('YYYY-MM-DD') ? '#fefce8' : 'transparent',
@@ -439,9 +489,9 @@ export default function CalendarPage() {
                         style={{
                           background: '#f3f4f6',
                           borderRadius: '8px',
-                          padding: '4px 6px',
+                          padding: isMobile ? '2px 4px' : '4px 6px',
                           marginBottom: '4px',
-                          fontSize: '11px',
+                          fontSize: isMobile ? '9px' : '11px',
                           cursor: 'pointer',
                           borderLeft: `3px solid ${getEventColor(event.title)}`,
                           display: 'flex',
@@ -453,11 +503,17 @@ export default function CalendarPage() {
                           handleEditEvent(event);
                         }}
                       >
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 500, color: '#111827' }}>
+                        <div style={{ flex: 1, overflow: 'hidden' }}>
+                          <div style={{ fontWeight: 500, color: '#111827', fontSize: isMobile ? '9px' : '11px' }}>
                             {dayjs(event.date).format('HH:mm')}
                           </div>
-                          <div style={{ color: '#6b7280', fontSize: '10px' }}>
+                          <div style={{ 
+                            color: '#6b7280', 
+                            fontSize: isMobile ? '8px' : '10px',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap'
+                          }}>
                             {event.title}
                           </div>
                         </div>
@@ -471,7 +527,7 @@ export default function CalendarPage() {
                           cancelText="No"
                         >
                           <CloseOutlined 
-                            style={{ fontSize: '10px', color: '#9ca3af', cursor: 'pointer' }}
+                            style={{ fontSize: isMobile ? '8px' : '10px', color: '#9ca3af', cursor: 'pointer' }}
                             onClick={(e) => e.stopPropagation()}
                           />
                         </Popconfirm>
@@ -492,23 +548,30 @@ export default function CalendarPage() {
       <Header style={{
         background: '#ffffff',
         borderBottom: '1px solid #e5e7eb',
-        padding: '0 24px',
+        padding: isMobile ? '0 16px' : '0 24px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        height: '64px'
+        height: 'auto',
+        minHeight: isMobile ? 'auto' : '64px',
+        flexWrap: 'wrap',
+        gap: isMobile ? '12px' : '0'
       }}>
-        <Space>
+        <Space size={isMobile ? 8 : 16} style={{ flexWrap: 'wrap' }}>
           <Link href="/">
-            <Button icon={<ArrowLeftOutlined />} type="text">
+            <Button icon={<ArrowLeftOutlined />} type="text" size={isMobile ? "small" : "middle"}>
               Volver
             </Button>
           </Link>
-          <Title level={4} style={{ margin: 0, color: '#111827', fontWeight: 600 }}>
+          <Title level={isMobile ? 5 : 4} style={{ margin: 0, color: '#111827', fontWeight: 600 }}>
             Agenda
           </Title>
         </Space>
-        <Space>
+        <Space 
+          direction={isMobile ? "vertical" : "horizontal"} 
+          size={isMobile ? 8 : 12}
+          style={{ width: isMobile ? '100%' : 'auto' }}
+        >
           <Segmented
             value={viewMode}
             onChange={setViewMode}
@@ -516,31 +579,57 @@ export default function CalendarPage() {
               { label: <UnorderedListOutlined />, value: 'month' },
               { label: <CalendarOutlined />, value: 'week' }
             ]}
+            size={isMobile ? "small" : "middle"}
           />
           <Button
             type="primary"
             icon={<PlusOutlined />}
             onClick={() => handleOpenCreateModal()}
             style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+            size={isMobile ? "small" : "middle"}
+            block={isMobile}
           >
             Nuevo evento
           </Button>
         </Space>
       </Header>
 
-      <Content style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto', width: '100%' }}>
-        <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-          <Space>
-            <Button onClick={() => setSelectedDate(selectedDate.subtract(1, viewMode === 'month' ? 'month' : 'week'))}>
-              ←
+      <Content style={{ 
+        padding: isMobile ? '16px' : '24px', 
+        maxWidth: '1200px', 
+        margin: '0 auto', 
+        width: '100%' 
+      }}>
+        <div style={{ 
+          marginBottom: '20px', 
+          display: 'flex', 
+          justifyContent: 'space-between', 
+          alignItems: 'center', 
+          flexWrap: 'wrap', 
+          gap: '12px' 
+        }}>
+          <Space wrap size={isMobile ? 8 : 12}>
+            <Button 
+              onClick={() => setSelectedDate(selectedDate.subtract(1, viewMode === 'month' ? 'month' : 'week'))}
+              icon={<LeftOutlined />}
+              size={isMobile ? "small" : "middle"}
+            >
+              {!isMobile && "Anterior"}
             </Button>
-            <Button onClick={() => setSelectedDate(dayjs())}>
+            <Button 
+              onClick={() => setSelectedDate(dayjs())}
+              size={isMobile ? "small" : "middle"}
+            >
               Hoy
             </Button>
-            <Button onClick={() => setSelectedDate(selectedDate.add(1, viewMode === 'month' ? 'month' : 'week'))}>
-              →
+            <Button 
+              onClick={() => setSelectedDate(selectedDate.add(1, viewMode === 'month' ? 'month' : 'week'))}
+              icon={<RightOutlined />}
+              size={isMobile ? "small" : "middle"}
+            >
+              {!isMobile && "Siguiente"}
             </Button>
-            <Title level={5} style={{ margin: 0, color: '#6b7280', fontWeight: 500 }}>
+            <Title level={isMobile ? 5 : 4} style={{ margin: 0, color: '#6b7280', fontWeight: 500 }}>
               {viewMode === 'month' 
                 ? selectedDate.format('MMMM YYYY')
                 : `Semana del ${selectedDate.startOf('week').format('DD/MM')}`
@@ -557,7 +646,7 @@ export default function CalendarPage() {
           {viewMode === 'month' ? renderMonthView() : renderWeekView()}
         </motion.div>
 
-        {/* Próximos eventos - ahora debajo del calendario */}
+        {/* Próximos eventos - Responsive */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -570,10 +659,17 @@ export default function CalendarPage() {
               border: '1px solid #e5e7eb',
               boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
             }}
-            styles={{ body: { padding: '24px' } }}
+            styles={{ body: { padding: isMobile ? '20px' : '24px' } }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
-              <Text strong style={{ fontSize: '16px', color: '#111827' }}>
+            <div style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'space-between', 
+              marginBottom: '20px',
+              flexWrap: 'wrap',
+              gap: '12px'
+            }}>
+              <Text strong style={{ fontSize: isMobile ? '15px' : '16px', color: '#111827' }}>
                 Próximos eventos
               </Text>
               <MailOutlined style={{ color: '#9ca3af' }} />
@@ -593,9 +689,9 @@ export default function CalendarPage() {
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: 20 }}
-                      whileHover={{ x: 4 }}
+                      whileHover={{ x: isMobile ? 0 : 4 }}
                       style={{
-                        padding: '16px',
+                        padding: isMobile ? '12px' : '16px',
                         background: '#f9fafb',
                         borderRadius: '16px',
                         cursor: 'pointer',
@@ -604,8 +700,15 @@ export default function CalendarPage() {
                       }}
                       onClick={() => handleEditEvent(event)}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '8px' }}>
-                        <Text strong style={{ fontSize: '15px', color: '#111827' }}>
+                      <div style={{ 
+                        display: 'flex', 
+                        justifyContent: 'space-between', 
+                        alignItems: 'flex-start', 
+                        marginBottom: '8px',
+                        flexWrap: 'wrap',
+                        gap: '8px'
+                      }}>
+                        <Text strong style={{ fontSize: isMobile ? '14px' : '15px', color: '#111827', wordBreak: 'break-word' }}>
                           {event.title}
                         </Text>
                         <Popconfirm
@@ -620,9 +723,9 @@ export default function CalendarPage() {
                           />
                         </Popconfirm>
                       </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                         <ClockCircleOutlined style={{ fontSize: '12px', color: '#9ca3af' }} />
-                        <Text style={{ fontSize: '13px', color: '#6b7280' }}>
+                        <Text style={{ fontSize: isMobile ? '12px' : '13px', color: '#6b7280' }}>
                           {dayjs(event.date).format('dddd, D MMMM - HH:mm')}
                         </Text>
                       </div>
@@ -640,6 +743,7 @@ export default function CalendarPage() {
         </motion.div>
       </Content>
 
+      {/* Modal para eventos - Responsive */}
       <Modal
         title={editingEvent ? 'Editar evento' : 'Crear evento'}
         open={modalVisible}
@@ -649,7 +753,7 @@ export default function CalendarPage() {
           form.resetFields();
         }}
         footer={null}
-        width={500}
+        width={isMobile ? '90%' : 500}
         style={{ borderRadius: '16px' }}
       >
         <Form
@@ -666,6 +770,7 @@ export default function CalendarPage() {
               placeholder="Ej: Cita médica, Reunión, etc." 
               style={{ borderRadius: '12px' }}
               autoFocus
+              size={isMobile ? "large" : "middle"}
             />
           </Form.Item>
 
@@ -686,6 +791,7 @@ export default function CalendarPage() {
               format="DD/MM/YYYY"
               locale={locale}
               style={{ width: '100%', borderRadius: '12px' }}
+              size={isMobile ? "large" : "middle"}
             />
           </Form.Item>
 
@@ -700,35 +806,47 @@ export default function CalendarPage() {
               style={{ width: '100%', borderRadius: '12px' }}
               placeholder="Selecciona la hora"
               showNow={false}
+              size={isMobile ? "large" : "middle"}
             />
           </Form.Item>
 
           <Form.Item>
-            <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
-              <Button onClick={() => {
-                setModalVisible(false);
-                setEditingEvent(null);
-                form.resetFields();
-              }}>
+            <Space 
+              style={{ width: '100%', justifyContent: 'flex-end' }} 
+              direction={isMobile ? "vertical" : "horizontal"}
+              size={isMobile ? 8 : 12}
+            >
+              <Button 
+                onClick={() => {
+                  setModalVisible(false);
+                  setEditingEvent(null);
+                  form.resetFields();
+                }}
+                block={isMobile}
+              >
                 Cancelar
               </Button>
-              <Button 
-                danger 
-                icon={<DeleteOutlined />}
-                onClick={() => {
-                  if (editingEvent) {
-                    handleDeleteEvent(editingEvent.id);
-                    setModalVisible(false);
-                  }
-                }}
-                style={{ display: editingEvent ? 'inline-flex' : 'none', borderRadius: '12px' }}
-              >
-                Eliminar
-              </Button>
+              {editingEvent && (
+                <Button 
+                  danger 
+                  icon={<DeleteOutlined />}
+                  onClick={() => {
+                    if (editingEvent) {
+                      handleDeleteEvent(editingEvent.id);
+                      setModalVisible(false);
+                    }
+                  }}
+                  style={{ borderRadius: '12px' }}
+                  block={isMobile}
+                >
+                  Eliminar
+                </Button>
+              )}
               <Button 
                 type="primary" 
                 htmlType="submit" 
                 style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+                block={isMobile}
               >
                 {editingEvent ? 'Actualizar' : 'Crear'}
               </Button>

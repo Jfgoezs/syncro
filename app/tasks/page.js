@@ -15,8 +15,11 @@ import {
   Typography,
   Spin,
   DatePicker,
-  Alert,
-  Progress
+  Progress,
+  Grid,
+  Calendar,
+  Drawer,
+  Badge
 } from 'antd';
 import {
   PlusOutlined,
@@ -24,16 +27,23 @@ import {
   LineChartOutlined,
   ArrowLeftOutlined,
   CheckCircleOutlined,
-  ClockCircleOutlined
+  LeftOutlined,
+  RightOutlined,
+  CalendarOutlined
 } from '@ant-design/icons';
 import Link from 'next/link';
 import dayjs from 'dayjs';
+import 'dayjs/locale/es';
 import TasksChart from '../components/TasksChart';
+
+dayjs.locale('es');
 
 const { Header, Content } = Layout;
 const { Title, Text } = Typography;
+const { useBreakpoint } = Grid;
 
 export default function TasksPage() {
+  const screens = useBreakpoint();
   const [tasks, setTasks] = useState([]);
   const [dailyTasks, setDailyTasks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,7 +51,11 @@ export default function TasksPage() {
   const [newTaskName, setNewTaskName] = useState('');
   const [selectedDate, setSelectedDate] = useState(dayjs());
   const [showChart, setShowChart] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(false);
   const [hoveredTask, setHoveredTask] = useState(null);
+
+  const isMobile = !screens.md;
+  const isTablet = screens.md && !screens.lg;
 
   useEffect(() => {
     loadData();
@@ -144,32 +158,61 @@ export default function TasksPage() {
   const completedCount = tasks.filter(task => getTaskCompletion(task.id)).length;
   const progress = tasks.length > 0 ? (completedCount / tasks.length) * 100 : 0;
 
+  // Navegación entre días
+  const goToPreviousDay = () => {
+    setSelectedDate(selectedDate.subtract(1, 'day'));
+  };
+
+  const goToNextDay = () => {
+    setSelectedDate(selectedDate.add(1, 'day'));
+  };
+
+  const goToToday = () => {
+    setSelectedDate(dayjs());
+  };
+
+  // Función para determinar qué días tienen tareas completadas (para el calendario)
+  const getDateCellRender = (date) => {
+    // Aquí puedes agregar lógica para mostrar qué días tienen tareas completadas
+    // Por ahora es un placeholder, puedes implementarlo según tu API
+    return null;
+  };
+
   return (
     <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
       <Header style={{
         background: '#ffffff',
         borderBottom: '1px solid #e5e7eb',
-        padding: '0 24px',
+        padding: isMobile ? '0 16px' : '0 24px',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        height: '64px'
+        height: 'auto',
+        minHeight: isMobile ? 'auto' : '64px',
+        flexWrap: 'wrap',
+        gap: isMobile ? '12px' : '0'
       }}>
-        <Space>
+        <Space size={isMobile ? 8 : 16} style={{ flexWrap: 'wrap' }}>
           <Link href="/">
-            <Button icon={<ArrowLeftOutlined />} type="text">
+            <Button icon={<ArrowLeftOutlined />} type="text" size={isMobile ? "small" : "middle"}>
               Volver al inicio
             </Button>
           </Link>
-          <Title level={4} style={{ margin: 0, color: '#111827', fontWeight: 600 }}>
+          <Title level={isMobile ? 5 : 4} style={{ margin: 0, color: '#111827', fontWeight: 600 }}>
             Mis Tareas
           </Title>
         </Space>
-        <Space>
+        <Space 
+          direction={isMobile ? "vertical" : "horizontal"} 
+          size={isMobile ? 8 : 12}
+          style={{ width: isMobile ? '100%' : 'auto' }}
+        >
           <Button
             icon={<LineChartOutlined />}
             onClick={() => setShowChart(!showChart)}
             type={showChart ? 'primary' : 'default'}
+            size={isMobile ? "small" : "middle"}
+            block={isMobile}
           >
             {showChart ? 'Ocultar gráfico' : 'Ver gráfico'}
           </Button>
@@ -177,14 +220,21 @@ export default function TasksPage() {
             type="primary"
             icon={<PlusOutlined />}
             onClick={() => setModalVisible(true)}
-            style={{ background: '#111827', borderColor: '#111827' }}
+            style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+            size={isMobile ? "small" : "middle"}
+            block={isMobile}
           >
             Nueva tarea
           </Button>
         </Space>
       </Header>
 
-      <Content style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto', width: '100%' }}>
+      <Content style={{ 
+        padding: isMobile ? '16px' : '24px', 
+        maxWidth: '1200px', 
+        margin: '0 auto', 
+        width: '100%' 
+      }}>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -196,35 +246,97 @@ export default function TasksPage() {
               border: '1px solid #e5e7eb',
               boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
             }}
-            styles={{ body: { padding: '32px' } }}
+            styles={{ body: { padding: isMobile ? '20px' : '32px' } }}
           >
             <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-              {/* Header con fecha */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-                <div>
-                  <Title level={4} style={{ margin: 0, color: '#111827' }}>
-                    {selectedDate.format('dddd, DD MMMM YYYY')}
-                  </Title>
-                  <Text type="secondary" style={{ fontSize: '14px' }}>
-                    Organiza tus tareas del día
-                  </Text>
+              {/* Header con fecha - Mejorado con navegación y calendario */}
+              <div>
+                <div style={{ 
+                  display: 'flex', 
+                  flexDirection: isMobile ? 'column' : 'row',
+                  justifyContent: 'space-between', 
+                  alignItems: isMobile ? 'stretch' : 'center', 
+                  flexWrap: 'wrap', 
+                  gap: '16px',
+                  marginBottom: '16px'
+                }}>
+                  <div>
+                    <Title level={isMobile ? 5 : 4} style={{ margin: 0, color: '#111827' }}>
+                      {selectedDate.format('dddd, DD MMMM YYYY')}
+                    </Title>
+                    <Text type="secondary" style={{ fontSize: isMobile ? '12px' : '14px', display: 'block', marginTop: '4px' }}>
+                      Organiza tus tareas del día
+                    </Text>
+                  </div>
+                  
+                  {/* Controles de navegación */}
+                  <Space size={isMobile ? 8 : 12} style={{ width: isMobile ? '100%' : 'auto', justifyContent: 'space-between' }}>
+                    <Button 
+                      icon={<LeftOutlined />} 
+                      onClick={goToPreviousDay}
+                      size={isMobile ? "small" : "middle"}
+                      style={{ borderRadius: '12px' }}
+                    >
+                      {!isMobile && "Anterior"}
+                    </Button>
+                    
+                    <Button 
+                      onClick={goToToday}
+                      size={isMobile ? "small" : "middle"}
+                      style={{ borderRadius: '12px' }}
+                    >
+                      Hoy
+                    </Button>
+                    
+                    <Button 
+                      icon={<RightOutlined />} 
+                      onClick={goToNextDay}
+                      size={isMobile ? "small" : "middle"}
+                      style={{ borderRadius: '12px' }}
+                    >
+                      {!isMobile && "Siguiente"}
+                    </Button>
+                    
+                    <Button 
+                      icon={<CalendarOutlined />} 
+                      onClick={() => setShowCalendar(true)}
+                      size={isMobile ? "small" : "middle"}
+                      style={{ borderRadius: '12px' }}
+                    >
+                      {!isMobile && "Calendario"}
+                    </Button>
+                  </Space>
                 </div>
-                <DatePicker
-                  value={selectedDate}
-                  onChange={(date) => setSelectedDate(date)}
-                  format="DD/MM/YYYY"
-                  style={{ borderRadius: '12px' }}
-                />
+                
+                {/* DatePicker alternativo (visible solo en desktop grande) */}
+                {!isMobile && !isTablet && (
+                  <div style={{ marginTop: '16px' }}>
+                    <DatePicker
+                      value={selectedDate}
+                      onChange={(date) => setSelectedDate(date)}
+                      format="DD/MM/YYYY"
+                      style={{ borderRadius: '12px', width: '100%' }}
+                      size="middle"
+                      placeholder="Seleccionar fecha"
+                    />
+                  </div>
+                )}
               </div>
 
-              {/* Progress bar minimal */}
+              {/* Progress bar - Responsive */}
               {tasks.length > 0 && (
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                    <Text strong style={{ fontSize: '14px', color: '#374151' }}>
+                  <div style={{ 
+                    display: 'flex', 
+                    justifyContent: 'space-between', 
+                    marginBottom: '8px',
+                    flexWrap: 'wrap',
+                    gap: '4px'
+                  }}>
+                    <Text strong style={{ fontSize: isMobile ? '13px' : '14px', color: '#374151' }}>
                       Progreso del día
                     </Text>
-                    <Text style={{ fontSize: '14px', color: '#10b981', fontWeight: 500 }}>
+                    <Text style={{ fontSize: isMobile ? '13px' : '14px', color: '#10b981', fontWeight: 500 }}>
                       {completedCount} de {tasks.length}
                     </Text>
                   </div>
@@ -233,14 +345,14 @@ export default function TasksPage() {
                     showInfo={false}
                     strokeColor="#10b981"
                     railColor="#e5e7eb"
-                    size={8}
+                    size={isMobile ? 6 : 8}
                   />
                 </div>
               )}
 
               {/* Lista de tareas */}
               {loading ? (
-                <div style={{ textAlign: 'center', padding: '60px' }}>
+                <div style={{ textAlign: 'center', padding: isMobile ? '40px' : '60px' }}>
                   <Spin size="large" />
                 </div>
               ) : (
@@ -255,14 +367,16 @@ export default function TasksPage() {
                           animate={{ opacity: 1, x: 0 }}
                           exit={{ opacity: 0, x: 20 }}
                           transition={{ delay: index * 0.05, duration: 0.2 }}
-                          whileHover={{ x: 4 }}
+                          whileHover={{ x: isMobile ? 0 : 4 }}
                           onHoverStart={() => setHoveredTask(task.id)}
                           onHoverEnd={() => setHoveredTask(null)}
                           style={{
                             display: 'flex',
-                            alignItems: 'center',
+                            alignItems: isMobile ? 'flex-start' : 'center',
+                            flexDirection: isMobile ? 'column' : 'row',
                             justifyContent: 'space-between',
-                            padding: '16px 20px',
+                            padding: isMobile ? '12px 16px' : '16px 20px',
+                            gap: isMobile ? '12px' : '0',
                             background: hoveredTask === task.id ? '#f9fafb' : '#ffffff',
                             borderRadius: '16px',
                             border: '1px solid #e5e7eb',
@@ -270,7 +384,12 @@ export default function TasksPage() {
                             cursor: 'pointer'
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', flex: 1 }}>
+                          <div style={{ 
+                            display: 'flex', 
+                            alignItems: isMobile ? 'flex-start' : 'center', 
+                            flex: 1,
+                            width: isMobile ? '100%' : 'auto'
+                          }}>
                             <motion.div
                               whileTap={{ scale: 0.95 }}
                               onClick={(e) => {
@@ -289,9 +408,14 @@ export default function TasksPage() {
                                 color: isCompleted ? '#9ca3af' : '#111827'
                               }}
                               transition={{ duration: 0.2 }}
-                              style={{ flex: 1 }}
+                              style={{ flex: 1, wordBreak: 'break-word' }}
                             >
-                              <Text style={{ fontSize: '16px', fontWeight: 500 }}>
+                              <Text style={{ 
+                                fontSize: isMobile ? '14px' : '16px', 
+                                fontWeight: 500,
+                                wordBreak: 'break-word',
+                                overflowWrap: 'break-word'
+                              }}>
                                 {task.name}
                               </Text>
                             </motion.div>
@@ -299,13 +423,19 @@ export default function TasksPage() {
                           <motion.div
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
+                            style={{ width: isMobile ? '100%' : 'auto' }}
                           >
                             <Button
                               type="text"
                               danger
                               icon={<DeleteOutlined />}
                               onClick={() => handleDeleteTask(task.id)}
-                              style={{ opacity: hoveredTask === task.id ? 1 : 0.6 }}
+                              style={{ 
+                                opacity: hoveredTask === task.id ? 1 : 0.6,
+                                width: isMobile ? '100%' : 'auto'
+                              }}
+                              size={isMobile ? "small" : "middle"}
+                              block={isMobile}
                             >
                               Eliminar
                             </Button>
@@ -319,11 +449,11 @@ export default function TasksPage() {
                     <motion.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      style={{ textAlign: 'center', padding: '60px 20px' }}
+                      style={{ textAlign: 'center', padding: isMobile ? '40px 20px' : '60px 20px' }}
                     >
                       <div style={{
-                        width: '80px',
-                        height: '80px',
+                        width: isMobile ? '60px' : '80px',
+                        height: isMobile ? '60px' : '80px',
                         borderRadius: '40px',
                         background: '#f3f4f6',
                         display: 'flex',
@@ -331,9 +461,9 @@ export default function TasksPage() {
                         justifyContent: 'center',
                         margin: '0 auto 20px'
                       }}>
-                        <CheckCircleOutlined style={{ fontSize: '32px', color: '#9ca3af' }} />
+                        <CheckCircleOutlined style={{ fontSize: isMobile ? '24px' : '32px', color: '#9ca3af' }} />
                       </div>
-                      <Text type="secondary" style={{ display: 'block', marginBottom: '16px', fontSize: '15px' }}>
+                      <Text type="secondary" style={{ display: 'block', marginBottom: '16px', fontSize: isMobile ? '14px' : '15px' }}>
                         No hay tareas creadas
                       </Text>
                       <Button
@@ -341,6 +471,7 @@ export default function TasksPage() {
                         icon={<PlusOutlined />}
                         onClick={() => setModalVisible(true)}
                         style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
+                        size={isMobile ? "small" : "middle"}
                       >
                         Crear primera tarea
                       </Button>
@@ -352,7 +483,7 @@ export default function TasksPage() {
           </Card>
         </motion.div>
 
-        {/* Gráfico con animación */}
+        {/* Gráfico con animación - Responsive */}
         <AnimatePresence>
           {showChart && (
             <motion.div
@@ -368,6 +499,7 @@ export default function TasksPage() {
                   border: '1px solid #e5e7eb',
                   boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
                 }}
+                styles={{ body: { padding: isMobile ? '16px' : '24px' } }}
               >
                 <TasksChart year={selectedDate.year()} month={selectedDate.month() + 1} />
               </Card>
@@ -375,7 +507,104 @@ export default function TasksPage() {
           )}
         </AnimatePresence>
 
-        {/* Modal para nueva tarea */}
+        {/* Drawer/Modal del Calendario */}
+        {isMobile ? (
+          // En móvil usar Drawer (slide desde abajo)
+          <Drawer
+            title="Calendario"
+            placement="bottom"
+            height="auto"
+            onClose={() => setShowCalendar(false)}
+            open={showCalendar}
+            styles={{
+              body: { padding: '16px' },
+              header: { borderBottom: '1px solid #e5e7eb' }
+            }}
+          >
+            <Calendar
+              fullscreen={false}
+              value={selectedDate}
+              onSelect={(date) => {
+                setSelectedDate(date);
+                setShowCalendar(false);
+              }}
+              headerRender={({ value, onChange }) => {
+                const start = 0;
+                const end = 12;
+                const monthOptions = [];
+                let current = value.clone();
+                const localeData = value.localeData();
+                const months = [];
+                for (let i = 0; i < 12; i++) {
+                  current = current.month(i);
+                  months.push(localeData.monthsShort(current));
+                }
+
+                return (
+                  <div style={{ padding: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Button 
+                      icon={<LeftOutlined />} 
+                      onClick={() => onChange(value.clone().subtract(1, 'year'))}
+                      size="small"
+                    />
+                    <Title level={5} style={{ margin: 0 }}>
+                      {value.format('YYYY')}
+                    </Title>
+                    <Button 
+                      icon={<RightOutlined />} 
+                      onClick={() => onChange(value.clone().add(1, 'year'))}
+                      size="small"
+                    />
+                  </div>
+                );
+              }}
+            />
+          </Drawer>
+        ) : (
+          // En desktop usar Modal
+          <Modal
+            title="Seleccionar fecha"
+            open={showCalendar}
+            onCancel={() => setShowCalendar(false)}
+            footer={null}
+            width={520}
+            style={{ borderRadius: '16px' }}
+            styles={{ body: { padding: '16px' } }}
+          >
+            <Calendar
+              fullscreen={false}
+              value={selectedDate}
+              onSelect={(date) => {
+                setSelectedDate(date);
+                setShowCalendar(false);
+              }}
+              headerRender={({ value, onChange }) => {
+                return (
+                  <div style={{ padding: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Space>
+                      <Button 
+                        icon={<LeftOutlined />} 
+                        onClick={() => onChange(value.clone().subtract(1, 'month'))}
+                      />
+                      <Button 
+                        icon={<RightOutlined />} 
+                        onClick={() => onChange(value.clone().add(1, 'month'))}
+                      />
+                    </Space>
+                    <Title level={5} style={{ margin: 0 }}>
+                      {value.format('MMMM YYYY')}
+                    </Title>
+                    <Button onClick={() => onChange(dayjs())}>
+                      Hoy
+                    </Button>
+                  </div>
+                );
+              }}
+            />
+          </Modal>
+        )}
+
+        {/* Modal para nueva tarea - Responsive */}
         <Modal
           title="Crear nueva tarea"
           open={modalVisible}
@@ -386,6 +615,9 @@ export default function TasksPage() {
           }}
           okButtonProps={{ style: { background: '#111827', borderColor: '#111827' } }}
           style={{ borderRadius: '16px' }}
+          width={isMobile ? '90%' : 520}
+          okText="Crear"
+          cancelText="Cancelar"
         >
           <Input
             placeholder="Nombre de la tarea"
@@ -394,6 +626,7 @@ export default function TasksPage() {
             onPressEnter={handleAddTask}
             style={{ borderRadius: '12px' }}
             autoFocus
+            size={isMobile ? "large" : "middle"}
           />
         </Modal>
       </Content>
