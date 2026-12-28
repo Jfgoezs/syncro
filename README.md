@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Syncro
 
-## Getting Started
+Personal organizer that brings daily tasks, a calendar and gym routines together in one full-stack web app.
 
-First, run the development server:
+**[Live demo](https://syncro.jfgoezs.online/)** · Next.js 16 · React 19 · Prisma · PostgreSQL
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+![Syncro home screen](docs/screenshot.png)
+
+> 🇪🇸 Organizador personal que reúne tareas diarias, agenda y rutinas de ejercicio en una sola aplicación web full-stack.
+
+## Features
+
+**Daily tasks**
+- Create and delete recurring tasks, and mark them as done for each day
+- Daily progress bar and a monthly completion chart
+
+**Calendar**
+- Create, edit and delete events
+- Month and week views
+- Email reminders for events in the next 24 hours, sent through an API endpoint
+
+**Workouts**
+- Create routines and add exercises to them
+- Log repetitions, weight and notes, and review the history of each exercise
+
+The interface is in Spanish and adapts to mobile and desktop.
+
+## Tech stack
+
+| Layer | Tools |
+| --- | --- |
+| Frontend | Next.js (App Router), React, Ant Design, Framer Motion, Recharts |
+| Backend | Next.js Route Handlers, Nodemailer |
+| Database | PostgreSQL (Neon), Prisma ORM |
+| Deployment | Vercel |
+
+## Project structure
+
+```
+app/
+  api/          REST endpoints: tasks, events, workouts, reminders
+  calendar/     Calendar module
+  tasks/        Daily tasks module
+  workouts/     Workout routines module
+  components/   Shared components
+lib/            Email service
+prisma/         Database schema and seed data
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Getting started
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+You need Node.js 20.9 or later and a PostgreSQL database.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+git clone https://github.com/Jfgoezs/syncro.git
+cd syncro
+npm install
+cp .env.example .env    # then fill in your own values
+npx prisma generate
+npx prisma db push
+npm run dev
+```
 
-## Learn More
+Open [http://localhost:3000](http://localhost:3000). To load sample data, run `node prisma/seed.js`.
 
-To learn more about Next.js, take a look at the following resources:
+### Environment variables
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `EMAIL_USER`, `EMAIL_PASS` | Gmail account and app password used for reminders |
+| `CRON_SECRET` | Bearer token required by `/api/cron/check-events` |
+| `NEXT_PUBLIC_BASE_URL` | Public URL of the app |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Author
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Felipe Goez** · [Portfolio](https://jfgoezs.online/) · [LinkedIn](https://www.linkedin.com/in/jfgoezs/)
