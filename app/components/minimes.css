@@ -1,0 +1,65 @@
+.minimes header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.minimes strong {
+  margin-right: auto;
+}
+
+.minimes > div {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.minimes span {
+  color: var(--gris);
+  padding-bottom: 0.25rem;
+}
+
+.minimes > div button {
+  position: relative;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.minimes > div button:hover:enabled {
+  background: #dfe1d8;
+}
+
+.minimes .fuera,
+.minimes > div button:disabled {
+  color: #8b8f9f;
+  cursor: default;
+}
+
+.minimes .fuera:enabled {
+  cursor: pointer;
+}
+
+.minimes .hoy {
+  color: var(--indigo);
+  font-weight: 700;
+}
+
+.minimes .marcado::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 2px);
+  bottom: 12%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.minimes > div button[aria-pressed='true'] {
+  background: var(--indigo);
+  color: #fff;
+}

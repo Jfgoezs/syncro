@@ -1,0 +1,142 @@
+.hoy-portada {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 3rem;
+  padding: 2.25rem 2.25rem 2rem;
+}
+
+.hoy-portada h1 {
+  font-size: clamp(3.75rem, 8.2vw, 8.5rem);
+}
+
+.hoy-barras {
+  display: flex;
+  gap: 4%;
+  height: clamp(8rem, 14.5vw, 14rem);
+}
+
+.hoy-barras li {
+  flex: 1;
+}
+
+.hoy-barras a {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  background: var(--lino-claro);
+}
+
+.hoy-barras i {
+  width: 100%;
+  background: var(--indigo-medio);
+  transition: height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.hoy-barras a:hover i,
+.hoy-barras li:last-child i {
+  background: var(--indigo);
+}
+
+.hoy-portada .nota {
+  margin-top: 0.6rem;
+}
+
+.hoy-columnas {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--linea);
+}
+
+.hoy-columnas > section {
+  padding: 1.75rem 2.25rem;
+}
+
+.hoy-columnas > section + section {
+  border-left: 1px solid var(--linea);
+}
+
+.hoy-columnas h2 {
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.hoy-columnas ul {
+  margin: 1rem 0 1.25rem;
+}
+
+.hoy-columnas > section > a {
+  color: var(--indigo);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.hoy-tareas li {
+  padding: 0.4rem 0;
+}
+
+.hecha {
+  color: var(--gris);
+  text-decoration: line-through;
+}
+
+.hoy-eventos {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.hoy-eventos a {
+  display: block;
+  background: var(--suave);
+  color: var(--tinta);
+  border-radius: 12px;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.hoy-eventos strong,
+.hoy-eventos span {
+  display: block;
+  padding: 0.4rem 0.8rem;
+}
+
+.hoy-eventos strong {
+  background: var(--fuerte);
+  font-weight: 600;
+}
+
+.hoy-ejercicios li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+@media (max-width: 75rem) {
+  .hoy-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hoy-columnas > section + section {
+    border-left: 0;
+    border-top: 1px solid var(--linea);
+  }
+}
+
+@media (max-width: 48rem) {
+  .hoy-portada {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    padding: 1.5rem 1.25rem;
+  }
+
+  .hoy-portada h1 {
+    font-size: 19vw;
+  }
+
+  .hoy-columnas > section {
+    padding: 1.5rem 1.25rem;
+  }
+}

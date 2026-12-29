@@ -2,9 +2,17 @@ import { ErrorApi, ruta } from '@/lib/api';
 import { prisma } from '@/lib/db';
 import { porDia, tareaDiaria } from '@/lib/validacion';
 
-// GET - Obtener las tareas de un día
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+// GET - Obtener las marcas de un día o de los últimos días
 export const GET = ruta({ consulta: porDia }, ({ usuario, filtros }) =>
-  prisma.dailyTask.findMany({ where: { date: filtros.date, task: { userId: usuario.id } }, include: { task: true } })
+  prisma.dailyTask.findMany({
+    where: {
+      date: { gte: new Date(filtros.date.getTime() - (filtros.days - 1) * DIA_MS), lte: filtros.date },
+      task: { userId: usuario.id, isActive: true },
+    },
+    select: { date: true, taskId: true, completed: true },
+  })
 );
 
 // POST - Marcar o desmarcar una tarea en un día

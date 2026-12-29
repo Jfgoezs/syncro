@@ -8,8 +8,9 @@ export const GET = ruta({}, ({ usuario }) =>
     where: { userId: usuario.id, isActive: true },
     include: {
       exercises: {
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         include: {
-          logs: { orderBy: { date: 'desc' }, take: 5 },
+          logs: { orderBy: { date: 'desc' }, take: 12 },
           _count: { select: { logs: true } },
         },
       },

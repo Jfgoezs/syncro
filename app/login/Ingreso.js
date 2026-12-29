@@ -1,13 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Alert, Button, Card, Divider, Form, Input, Typography } from 'antd';
-import { ArrowRightOutlined } from '@ant-design/icons';
+import { Alert, Button, Form, Input } from 'antd';
 import { enviar } from '@/lib/pedir';
-
-const { Title, Text } = Typography;
-
-const OSCURO = { background: '#111827', borderColor: '#111827', borderRadius: '12px' };
+import './ingreso.css';
 
 export default function Ingreso() {
   const [creando, setCreando] = useState(false);
@@ -27,62 +23,27 @@ export default function Ingreso() {
   };
 
   return (
-    <main style={{
-      minHeight: '100vh',
-      background: '#ffffff',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '32px 20px'
-    }}>
-      <Title style={{ fontSize: '48px', fontWeight: 700, color: '#111827', margin: 0, letterSpacing: '-1px' }}>
-        Syncro
-      </Title>
-      <Text style={{ fontSize: '16px', color: '#6b7280', margin: '8px 0 32px', textAlign: 'center' }}>
-        Tareas, agenda y rutinas en un solo lugar
-      </Text>
+    <main className="entrada">
+      <h1 className="titular">Syncro</h1>
 
-      <Card
-        style={{ width: '100%', maxWidth: '400px', borderRadius: '24px', border: '1px solid #e5e7eb' }}
-        styles={{ body: { padding: '28px' } }}
-      >
-        <Button
-          type="primary"
-          size="large"
-          block
-          icon={<ArrowRightOutlined />}
-          iconPlacement="end"
-          loading={cargando === 'demo'}
-          disabled={Boolean(cargando) && cargando !== 'demo'}
-          onClick={() => entrar('demo')}
-          style={OSCURO}
-        >
+      <section className="entrada-demo">
+        <p>Tus tareas, tu agenda y tus rutinas de ejercicio, en un solo lugar.</p>
+        <Button type="primary" size="large" loading={cargando === 'demo'} disabled={Boolean(cargando) && cargando !== 'demo'} onClick={() => entrar('demo')}>
           Probar la demo
         </Button>
-        <Text style={{ display: 'block', textAlign: 'center', color: '#6b7280', fontSize: '13px', marginTop: '8px' }}>
-          Sin registro y con datos de ejemplo
-        </Text>
+        <small>Sin registro y con datos de ejemplo.</small>
+      </section>
 
-        <Divider plain style={{ color: '#6b7280' }}>o con tu cuenta</Divider>
-
-        {error && <Alert type="error" showIcon title={error} style={{ marginBottom: '16px' }} />}
-
-        <Form
-          layout="vertical"
-          requiredMark={false}
-          onFinish={(datos) => entrar(creando ? 'registro' : 'ingreso', datos)}
-        >
+      <section className="entrada-cuenta">
+        <h2>{creando ? 'Crea tu cuenta' : 'Inicia sesión'}</h2>
+        {error && <Alert type="error" showIcon title={error} style={{ marginBottom: '1rem' }} />}
+        <Form layout="vertical" requiredMark={false} disabled={Boolean(cargando)} onFinish={(datos) => entrar(creando ? 'registro' : 'ingreso', datos)}>
           {creando && (
             <Form.Item name="name" label="Nombre" rules={[{ required: true, message: 'Escribe tu nombre' }]}>
               <Input autoComplete="name" maxLength={60} />
             </Form.Item>
           )}
-          <Form.Item
-            name="email"
-            label="Correo"
-            rules={[{ required: true, type: 'email', message: 'Escribe un correo válido' }]}
-          >
+          <Form.Item name="email" label="Correo" rules={[{ required: true, type: 'email', message: 'Escribe un correo válido' }]}>
             <Input type="email" autoComplete="email" />
           </Form.Item>
           <Form.Item
@@ -90,29 +51,18 @@ export default function Ingreso() {
             label="Contraseña"
             rules={[
               { required: true, message: 'Escribe tu contraseña' },
-              ...(creando ? [{ min: 8, message: 'Usa al menos 8 caracteres' }] : [])
+              ...(creando ? [{ min: 8, message: 'Usa al menos 8 caracteres' }] : []),
             ]}
           >
             <Input.Password autoComplete={creando ? 'new-password' : 'current-password'} />
           </Form.Item>
-          <Button
-            htmlType="submit"
-            block
-            size="large"
-            loading={Boolean(cargando) && cargando !== 'demo'}
-            disabled={cargando === 'demo'}
-            style={{ borderRadius: '12px' }}
-          >
-            {creando ? 'Crear cuenta' : 'Ingresar'}
-          </Button>
+          <Button htmlType="submit" block loading={Boolean(cargando) && cargando !== 'demo'}>{creando ? 'Crear cuenta' : 'Entrar'}</Button>
         </Form>
-
-        <div style={{ textAlign: 'center', marginTop: '12px' }}>
-          <Button type="link" onClick={() => { setCreando(!creando); setError(null); }}>
-            {creando ? 'Ya tengo cuenta' : 'Crear una cuenta'}
-          </Button>
-        </div>
-      </Card>
+        <p>
+          {creando ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?'}{' '}
+          <Button type="link" style={{ padding: 0 }} onClick={() => { setCreando(!creando); setError(null); }}>{creando ? 'Inicia sesión' : 'Crea una'}</Button>
+        </p>
+      </section>
     </main>
   );
 }

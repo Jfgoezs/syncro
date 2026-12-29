@@ -1,35 +1,81 @@
+:root {
+  --lino: #ebece6;
+  --lino-claro: #f7f7f4;
+  --linea: #e0e1da;
+  --indigo: #0a2fc4;
+  --indigo-medio: #cbd5fa;
+  --indigo-suave: #eef1fd;
+  --tinta: #141a33;
+  --gris: #565b75;
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-/* Scrollbar personalizada */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Animaciones suaves */
-* {
-  transition: all 0.2s ease;
-}
-
-/* Estilos base */
 body {
-  background: #fafafa;
+  background: var(--lino);
+  color: var(--tinta);
+  font: 400 15px/1.45 var(--fuente-texto), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+ul {
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+
+.titular {
+  color: var(--indigo);
+  font-family: var(--fuente-titulos), Impact, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  line-height: 0.9;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Cada calendario usa su par de colores en eventos, puntos y casillas */
+.trabajo {
+  --fuerte: var(--indigo-medio);
+  --suave: var(--indigo-suave);
+  --punto: var(--indigo);
+}
+
+.personal {
+  --fuerte: #f8cbb8;
+  --suave: #fef2ed;
+  --punto: #e0703f;
+}
+
+.estudio {
+  --fuerte: #f5dc86;
+  --suave: #fdf7e1;
+  --punto: #c99700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

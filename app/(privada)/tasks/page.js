@@ -1,612 +1,155 @@
-// syncro/app/tasks/page.js
 'use client';
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  Layout,
-  Checkbox,
-  Button,
-  Modal,
-  Input,
-  message,
-  Card,
-  Space,
-  Typography,
-  Spin,
-  DatePicker,
-  Progress,
-  Grid,
-  Calendar,
-  Drawer,
-  Badge
-} from 'antd';
-import {
-  PlusOutlined,
-  DeleteOutlined,
-  LineChartOutlined,
-  ArrowLeftOutlined,
-  CheckCircleOutlined,
-  LeftOutlined,
-  RightOutlined,
-  CalendarOutlined
-} from '@ant-design/icons';
-import Link from 'next/link';
-import dayjs from 'dayjs';
-import { pedir } from '@/lib/pedir';
-import 'dayjs/locale/es';
-import TasksChart from '@/app/components/TasksChart';
+import { useCallback, useEffect, useState } from 'react';
+import { App, Button, Input, Popconfirm } from 'antd';
+import { CheckOutlined, DeleteOutlined, LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons';
+import { useSearchParams } from 'next/navigation';
+import Marco from '@/app/components/Marco';
+import MiniMes from '@/app/components/MiniMes';
+import dayjs, { clave, diaCercano, mayuscula } from '@/lib/fechas';
+import { enviar, pedir } from '@/lib/pedir';
+import './tareas.css';
 
-dayjs.locale('es');
+const SEMANA = 7;
+const CONSTANCIA = 30;
+const leer = async (url) => (await pedir(url)).json();
+const antes = (hoy, fecha) => (fecha.isAfter(hoy, 'day') ? hoy : fecha);
 
-const { Header, Content } = Layout;
-const { Title, Text } = Typography;
-const { useBreakpoint } = Grid;
+export default function Tareas() {
+  const { message } = App.useApp();
+  const pedida = useSearchParams().get('fecha');
+  const [hoy] = useState(() => dayjs());
+  const [fecha, setFecha] = useState(() => (dayjs(pedida ?? undefined).isValid() ? antes(dayjs(), dayjs(pedida ?? undefined)) : dayjs()));
+  const [tareas, setTareas] = useState(null);
+  const [hechas, setHechas] = useState(null);
+  const [nueva, setNueva] = useState('');
+  const [creando, setCreando] = useState(false);
 
-export default function TasksPage() {
-  const screens = useBreakpoint();
-  const [tasks, setTasks] = useState([]);
-  const [dailyTasks, setDailyTasks] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [newTaskName, setNewTaskName] = useState('');
-  const [selectedDate, setSelectedDate] = useState(dayjs());
-  const [showChart, setShowChart] = useState(false);
-  const [showCalendar, setShowCalendar] = useState(false);
-  const [hoveredTask, setHoveredTask] = useState(null);
-
-  const isMobile = !screens.md;
-  const isTablet = screens.md && !screens.lg;
-
-  const loadData = async () => {
-    try {
-      const tasksRes = await pedir('/api/tasks');
-      const tasksData = await tasksRes.json();
-      setTasks(tasksData);
-
-      const dailyRes = await pedir(`/api/daily-tasks?date=${selectedDate.format('YYYY-MM-DD')}`);
-      const dailyData = await dailyRes.json();
-      setDailyTasks(dailyData);
-    } catch (error) {
-      message.error(error.message);
-    }
-    setLoading(false);
-  };
-
+  const mes = fecha.format('YYYY-MM');
+  const cargarTareas = useCallback(() => leer('/api/tasks').then(setTareas).catch((e) => message.error(e.message)), [message]);
+  useEffect(() => { cargarTareas(); }, [cargarTareas]);
   useEffect(() => {
-    loadData();
-  }, [selectedDate]);
+    // Todo el mes a la vista y los 30 días anteriores, para calcular la constancia
+    const hasta = antes(hoy, dayjs(mes).endOf('month'));
+    let vigente = true;
+    leer(`/api/daily-tasks?date=${clave(hasta)}&days=62`)
+      .then((marcas) => vigente && setHechas(new Set(marcas.filter((m) => m.completed).map((m) => `${m.date.slice(0, 10)} ${m.taskId}`))))
+      .catch((e) => message.error(e.message));
+    return () => { vigente = false; };
+  }, [mes, hoy, message]);
 
-  const handleTaskToggle = async (taskId, completed) => {
-    try {
-      await pedir('/api/daily-tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          date: selectedDate.format('YYYY-MM-DD'),
-          taskId,
-          completed
-        })
-      });
+  if (!tareas || !hechas) return <Marco cargando />;
 
-      loadData();
-      message.success(completed ? '✨ Tarea completada' : 'Tarea marcada como pendiente');
-    } catch (error) {
-      message.error(error.message);
-    }
-  };
+  const hecha = (dia, id) => hechas.has(`${clave(dia)} ${id}`);
+  const cumplidas = (dia) => tareas.filter((t) => hecha(dia, t.id)).length;
+  const ultimos = (n) => Array.from({ length: n }, (_, i) => fecha.subtract(n - 1 - i, 'day'));
+  const semana = ultimos(SEMANA);
+  const constancia = (id) => Math.round((ultimos(CONSTANCIA).filter((d) => hecha(d, id)).length / CONSTANCIA) * 100);
+  const esHoy = fecha.isSame(hoy, 'day');
+  const diasDelMes = Array.from({ length: fecha.daysInMonth() }, (_, i) => fecha.date(i + 1));
 
-  const handleAddTask = async () => {
-    if (!newTaskName.trim()) {
-      message.warning('Por favor ingresa un nombre para la tarea');
-      return;
-    }
-
-    try {
-      await pedir('/api/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: newTaskName })
-      });
-
-      message.success('✅ Tarea creada exitosamente');
-      setModalVisible(false);
-      setNewTaskName('');
-      loadData();
-    } catch (error) {
-      message.error(error.message);
-    }
-  };
-
-  const handleDeleteTask = async (taskId) => {
-    Modal.confirm({
-      title: '¿Eliminar tarea?',
-      content: 'Esta acción no se puede deshacer.',
-      okText: 'Sí, eliminar',
-      okType: 'danger',
-      cancelText: 'Cancelar',
-      onOk: async () => {
-        try {
-          await pedir(`/api/tasks/${taskId}`, {
-            method: 'DELETE'
-          });
-
-          message.success('🗑️ Tarea eliminada');
-          loadData();
-        } catch (error) {
-          message.error(error.message);
-        }
-      }
+  const marcar = async (dia, id) => {
+    const completed = !hecha(dia, id);
+    const cambiar = (valor) => setHechas((actuales) => {
+      const nuevas = new Set(actuales);
+      if (valor) nuevas.add(`${clave(dia)} ${id}`); else nuevas.delete(`${clave(dia)} ${id}`);
+      return nuevas;
     });
+    cambiar(completed);
+    try {
+      await enviar('/api/daily-tasks', { date: clave(dia), taskId: id, completed });
+    } catch (error) {
+      cambiar(!completed);
+      message.error(error.message);
+    }
   };
 
-  const getTaskCompletion = (taskId) => {
-    const dailyTask = dailyTasks.find(dt => dt.taskId === taskId);
-    return dailyTask ? dailyTask.completed : false;
+  const crear = async () => {
+    if (!nueva.trim()) return;
+    setCreando(true);
+    try {
+      await enviar('/api/tasks', { name: nueva });
+      setNueva('');
+      await cargarTareas();
+    } catch (error) {
+      message.error(error.message);
+    }
+    setCreando(false);
   };
 
-  const completedCount = tasks.filter(task => getTaskCompletion(task.id)).length;
-  const progress = tasks.length > 0 ? (completedCount / tasks.length) * 100 : 0;
-
-  // El historial llega hasta hoy: no se puede navegar al futuro
-  const isFuture = (date) => date.isAfter(dayjs(), 'day');
-  const isToday = !selectedDate.isBefore(dayjs(), 'day');
-
-  const selectDate = (date) => {
-    setSelectedDate(isFuture(date) ? dayjs() : date);
-  };
-
-  // Cambiar de mes mantiene abierto el calendario; elegir un día lo cierra
-  const handleCalendarSelect = (date, { source }) => {
-    selectDate(date);
-    if (source === 'date') setShowCalendar(false);
-  };
-
-  const renderCalendarHeader = ({ value, onChange }) => (
-    <div style={{ padding: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Space>
-        <Button
-          icon={<LeftOutlined />}
-          aria-label="Mes anterior"
-          onClick={() => onChange(value.subtract(1, 'month'))}
-        />
-        <Button
-          icon={<RightOutlined />}
-          aria-label="Mes siguiente"
-          disabled={!value.isBefore(dayjs(), 'month')}
-          onClick={() => onChange(value.add(1, 'month'))}
-        />
-      </Space>
-      <Title level={5} style={{ margin: 0 }}>
-        {value.format('MMMM YYYY')}
-      </Title>
-      <Button onClick={() => onChange(dayjs())}>
-        Hoy
-      </Button>
-    </div>
-  );
-
-  // Navegación entre días
-  const goToPreviousDay = () => {
-    setSelectedDate(selectedDate.subtract(1, 'day'));
-  };
-
-  const goToNextDay = () => {
-    selectDate(selectedDate.add(1, 'day'));
-  };
-
-  const goToToday = () => {
-    setSelectedDate(dayjs());
-  };
-
-  // Función para determinar qué días tienen tareas completadas (para el calendario)
-  const getDateCellRender = (date) => {
-    // Aquí puedes agregar lógica para mostrar qué días tienen tareas completadas
-    // Por ahora es un placeholder, puedes implementarlo según tu API
-    return null;
+  const eliminar = async (id) => {
+    try {
+      await pedir(`/api/tasks/${id}`, { method: 'DELETE' });
+      await cargarTareas();
+    } catch (error) {
+      message.error(error.message);
+    }
   };
 
   return (
-    <Layout style={{ minHeight: '100vh', background: '#ffffff' }}>
-      <Header style={{
-        background: '#ffffff',
-        borderBottom: '1px solid #e5e7eb',
-        padding: isMobile ? '0 16px' : '0 24px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        height: 'auto',
-        minHeight: isMobile ? 'auto' : '64px',
-        flexWrap: 'wrap',
-        gap: isMobile ? '12px' : '0'
-      }}>
-        <Space size={isMobile ? 8 : 16} style={{ flexWrap: 'wrap' }}>
-          <Link href="/">
-            <Button icon={<ArrowLeftOutlined />} type="text" size={isMobile ? "small" : "middle"}>
-              Volver al inicio
-            </Button>
-          </Link>
-          <Title level={isMobile ? 5 : 4} style={{ margin: 0, color: '#111827', fontWeight: 600 }}>
-            Mis Tareas
-          </Title>
-        </Space>
-        <Space 
-          direction={isMobile ? "vertical" : "horizontal"} 
-          size={isMobile ? 8 : 12}
-          style={{ width: isMobile ? '100%' : 'auto' }}
-        >
-          <Button
-            icon={<LineChartOutlined />}
-            onClick={() => setShowChart(!showChart)}
-            type={showChart ? 'primary' : 'default'}
-            size={isMobile ? "small" : "middle"}
-            block={isMobile}
-          >
-            {showChart ? 'Ocultar gráfico' : 'Ver gráfico'}
-          </Button>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => setModalVisible(true)}
-            style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
-            size={isMobile ? "small" : "middle"}
-            block={isMobile}
-          >
-            Nueva tarea
-          </Button>
-        </Space>
-      </Header>
+    <Marco lateral={<MiniMes key={mes} valor={fecha} onElegir={setFecha} hasta={hoy} />}>
+      <header className="barra">
+        <h1 className="titular">{esHoy ? 'Hoy' : mayuscula(fecha.format('dddd D'))}</h1>
+        <div className="mover">
+          <Button icon={<LeftOutlined />} aria-label="Día anterior" onClick={() => setFecha(fecha.subtract(1, 'day'))} />
+          <Button disabled={esHoy} onClick={() => setFecha(hoy)}>Hoy</Button>
+          <Button icon={<RightOutlined />} aria-label="Día siguiente" disabled={esHoy} onClick={() => setFecha(fecha.add(1, 'day'))} />
+        </div>
+      </header>
 
-      <Content style={{ 
-        padding: isMobile ? '16px' : '24px', 
-        maxWidth: '1200px', 
-        margin: '0 auto', 
-        width: '100%' 
-      }}>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-        >
-          <Card
-            style={{
-              borderRadius: '24px',
-              border: '1px solid #e5e7eb',
-              boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
-            }}
-            styles={{ body: { padding: isMobile ? '20px' : '32px' } }}
-          >
-            <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-              {/* Header con fecha - Mejorado con navegación y calendario */}
-              <div>
-                <div style={{ 
-                  display: 'flex', 
-                  flexDirection: isMobile ? 'column' : 'row',
-                  justifyContent: 'space-between', 
-                  alignItems: isMobile ? 'stretch' : 'center', 
-                  flexWrap: 'wrap', 
-                  gap: '16px',
-                  marginBottom: '16px'
-                }}>
-                  <div>
-                    <Title level={isMobile ? 5 : 4} style={{ margin: 0, color: '#111827' }}>
-                      {selectedDate.format('dddd, DD MMMM YYYY')}
-                    </Title>
-                    <Text type="secondary" style={{ fontSize: isMobile ? '12px' : '14px', display: 'block', marginTop: '4px' }}>
-                      Organiza tus tareas del día
-                    </Text>
-                  </div>
-                  
-                  {/* Controles de navegación */}
-                  <Space size={isMobile ? 8 : 12} style={{ width: isMobile ? '100%' : 'auto', justifyContent: 'space-between' }}>
-                    <Button 
-                      icon={<LeftOutlined />} 
-                      onClick={goToPreviousDay}
-                      size={isMobile ? "small" : "middle"}
-                      style={{ borderRadius: '12px' }}
-                    >
-                      {!isMobile && "Anterior"}
-                    </Button>
-                    
-                    <Button 
-                      onClick={goToToday}
-                      size={isMobile ? "small" : "middle"}
-                      style={{ borderRadius: '12px' }}
-                    >
-                      Hoy
-                    </Button>
-                    
-                    <Button 
-                      icon={<RightOutlined />} 
-                      onClick={goToNextDay}
-                      disabled={isToday}
-                      size={isMobile ? "small" : "middle"}
-                      style={{ borderRadius: '12px' }}
-                    >
-                      {!isMobile && "Siguiente"}
-                    </Button>
-                    
-                    <Button 
-                      icon={<CalendarOutlined />} 
-                      onClick={() => setShowCalendar(true)}
-                      size={isMobile ? "small" : "middle"}
-                      style={{ borderRadius: '12px' }}
-                    >
-                      {!isMobile && "Calendario"}
-                    </Button>
-                  </Space>
-                </div>
-                
-                {/* DatePicker alternativo (visible solo en desktop grande) */}
-                {!isMobile && !isTablet && (
-                  <div style={{ marginTop: '16px' }}>
-                    <DatePicker
-                      value={selectedDate}
-                      onChange={selectDate}
-                      disabledDate={isFuture}
-                      allowClear={false}
-                      format="DD/MM/YYYY"
-                      style={{ borderRadius: '12px', width: '100%' }}
-                      size="middle"
-                      placeholder="Seleccionar fecha"
-                    />
-                  </div>
-                )}
-              </div>
+      <section className="tareas-mes">
+        <div>
+          <strong className="titular">{cumplidas(fecha)}<span> de {tareas.length}</span></strong>
+          <p>tareas cumplidas {esHoy ? 'hoy' : `el ${fecha.format('D [de] MMMM')}`}</p>
+        </div>
+        <ul aria-label={`Tareas cumplidas en ${fecha.format('MMMM')}`}>
+          {diasDelMes.map((dia) => {
+            const futuro = dia.isAfter(hoy, 'day');
+            const total = cumplidas(dia);
+            return (
+              <li key={clave(dia)}>
+                <button type="button" disabled={futuro} aria-pressed={dia.isSame(fecha, 'day')} aria-label={`${dia.format('D [de] MMMM')}: ${total} de ${tareas.length}`} title={futuro ? undefined : `${dia.format('D [de] MMMM')}: ${total} de ${tareas.length}`} onClick={() => setFecha(dia)}>
+                  <i style={{ height: tareas.length ? `${(total / tareas.length) * 100}%` : 0 }} />
+                </button>
+                {(dia.date() === 1 || dia.date() % 5 === 0) && <small>{dia.date()}</small>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
-              {/* Progress bar - Responsive */}
-              {tasks.length > 0 && (
-                <div>
-                  <div style={{ 
-                    display: 'flex', 
-                    justifyContent: 'space-between', 
-                    marginBottom: '8px',
-                    flexWrap: 'wrap',
-                    gap: '4px'
-                  }}>
-                    <Text strong style={{ fontSize: isMobile ? '13px' : '14px', color: '#374151' }}>
-                      Progreso del día
-                    </Text>
-                    <Text style={{ fontSize: isMobile ? '13px' : '14px', color: '#10b981', fontWeight: 500 }}>
-                      {completedCount} de {tasks.length}
-                    </Text>
-                  </div>
-                  <Progress
-                    percent={progress}
-                    showInfo={false}
-                    strokeColor="#10b981"
-                    railColor="#e5e7eb"
-                    size={['100%', isMobile ? 6 : 8]}
-                  />
-                </div>
-              )}
-
-              {/* Lista de tareas */}
-              {loading ? (
-                <div style={{ textAlign: 'center', padding: isMobile ? '40px' : '60px' }}>
-                  <Spin size="large" />
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  <AnimatePresence>
-                    {tasks.map((task, index) => {
-                      const isCompleted = getTaskCompletion(task.id);
-                      return (
-                        <motion.div
-                          key={task.id}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={{ opacity: 0, x: 20 }}
-                          transition={{ delay: index * 0.05, duration: 0.2 }}
-                          whileHover={{ x: isMobile ? 0 : 4 }}
-                          onHoverStart={() => setHoveredTask(task.id)}
-                          onHoverEnd={() => setHoveredTask(null)}
-                          style={{
-                            display: 'flex',
-                            alignItems: isMobile ? 'flex-start' : 'center',
-                            flexDirection: isMobile ? 'column' : 'row',
-                            justifyContent: 'space-between',
-                            padding: isMobile ? '12px 16px' : '16px 20px',
-                            gap: isMobile ? '12px' : '0',
-                            background: hoveredTask === task.id ? '#f9fafb' : '#ffffff',
-                            borderRadius: '16px',
-                            border: '1px solid #e5e7eb',
-                            transition: 'all 0.2s ease',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <div style={{ 
-                            display: 'flex', 
-                            alignItems: isMobile ? 'flex-start' : 'center', 
-                            flex: 1,
-                            width: isMobile ? '100%' : 'auto'
-                          }}>
-                            <motion.div
-                              whileTap={{ scale: 0.95 }}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleTaskToggle(task.id, !isCompleted);
-                              }}
-                            >
-                              <Checkbox
-                                checked={isCompleted}
-                                style={{ marginRight: '14px' }}
-                              />
-                            </motion.div>
-                            <motion.div
-                              animate={{
-                                textDecoration: isCompleted ? 'line-through' : 'none',
-                                color: isCompleted ? '#9ca3af' : '#111827'
-                              }}
-                              transition={{ duration: 0.2 }}
-                              style={{ flex: 1, wordBreak: 'break-word' }}
-                            >
-                              <Text style={{ 
-                                fontSize: isMobile ? '14px' : '16px', 
-                                fontWeight: 500,
-                                wordBreak: 'break-word',
-                                overflowWrap: 'break-word'
-                              }}>
-                                {task.name}
-                              </Text>
-                            </motion.div>
-                          </div>
-                          <motion.div
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            style={{ width: isMobile ? '100%' : 'auto' }}
-                          >
-                            <Button
-                              type="text"
-                              danger
-                              icon={<DeleteOutlined />}
-                              onClick={() => handleDeleteTask(task.id)}
-                              style={{ 
-                                opacity: hoveredTask === task.id ? 1 : 0.6,
-                                width: isMobile ? '100%' : 'auto'
-                              }}
-                              size={isMobile ? "small" : "middle"}
-                              block={isMobile}
-                            >
-                              Eliminar
-                            </Button>
-                          </motion.div>
-                        </motion.div>
-                      );
-                    })}
-                  </AnimatePresence>
-
-                  {tasks.length === 0 && (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      style={{ textAlign: 'center', padding: isMobile ? '40px 20px' : '60px 20px' }}
-                    >
-                      <div style={{
-                        width: isMobile ? '60px' : '80px',
-                        height: isMobile ? '60px' : '80px',
-                        borderRadius: '40px',
-                        background: '#f3f4f6',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        margin: '0 auto 20px'
-                      }}>
-                        <CheckCircleOutlined style={{ fontSize: isMobile ? '24px' : '32px', color: '#9ca3af' }} />
-                      </div>
-                      <Text type="secondary" style={{ display: 'block', marginBottom: '16px', fontSize: isMobile ? '14px' : '15px' }}>
-                        No hay tareas creadas
-                      </Text>
-                      <Button
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        onClick={() => setModalVisible(true)}
-                        style={{ background: '#111827', borderColor: '#111827', borderRadius: '12px' }}
-                        size={isMobile ? "small" : "middle"}
-                      >
-                        Crear primera tarea
-                      </Button>
-                    </motion.div>
-                  )}
-                </div>
-              )}
-            </Space>
-          </Card>
-        </motion.div>
-
-        {/* Gráfico con animación - Responsive */}
-        <AnimatePresence>
-          {showChart && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.3 }}
-            >
-              <Card
-                style={{
-                  marginTop: '24px',
-                  borderRadius: '24px',
-                  border: '1px solid #e5e7eb',
-                  boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)'
-                }}
-                styles={{ body: { padding: isMobile ? '16px' : '24px' } }}
-              >
-                <TasksChart year={selectedDate.year()} month={selectedDate.month() + 1} />
-              </Card>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Drawer/Modal del Calendario */}
-        {isMobile ? (
-          // En móvil usar Drawer (slide desde abajo)
-          <Drawer
-            title="Calendario"
-            placement="bottom"
-            height="auto"
-            onClose={() => setShowCalendar(false)}
-            open={showCalendar}
-            styles={{
-              body: { padding: '16px' },
-              header: { borderBottom: '1px solid #e5e7eb' }
-            }}
-          >
-            <Calendar
-              fullscreen={false}
-              value={selectedDate}
-              disabledDate={isFuture}
-              onSelect={handleCalendarSelect}
-              headerRender={renderCalendarHeader}
-            />
-          </Drawer>
-        ) : (
-          // En desktop usar Modal
-          <Modal
-            title="Seleccionar fecha"
-            open={showCalendar}
-            onCancel={() => setShowCalendar(false)}
-            footer={null}
-            width={520}
-            style={{ borderRadius: '16px' }}
-            styles={{ body: { padding: '16px' } }}
-          >
-            <Calendar
-              fullscreen={false}
-              value={selectedDate}
-              disabledDate={isFuture}
-              onSelect={handleCalendarSelect}
-              headerRender={renderCalendarHeader}
-            />
-          </Modal>
-        )}
-
-        {/* Modal para nueva tarea - Responsive */}
-        <Modal
-          title="Crear nueva tarea"
-          open={modalVisible}
-          onOk={handleAddTask}
-          onCancel={() => {
-            setModalVisible(false);
-            setNewTaskName('');
-          }}
-          okButtonProps={{ style: { background: '#111827', borderColor: '#111827' } }}
-          style={{ borderRadius: '16px' }}
-          width={isMobile ? '90%' : 520}
-          okText="Crear"
-          cancelText="Cancelar"
-        >
-          <Input
-            placeholder="Nombre de la tarea"
-            value={newTaskName}
-            onChange={(e) => setNewTaskName(e.target.value)}
-            onPressEnter={handleAddTask}
-            style={{ borderRadius: '12px' }}
-            autoFocus
-            size={isMobile ? "large" : "middle"}
-          />
-        </Modal>
-      </Content>
-    </Layout>
+      <table className="tareas">
+        <thead>
+          <tr>
+            <th scope="col">Tarea</th>
+            {semana.map((dia) => <th key={clave(dia)} scope="col" className={dia.isSame(fecha, 'day') ? 'elegida' : ''}>{mayuscula(dia.format('dd'))} <b>{dia.date()}</b></th>)}
+            <th scope="col">Últimos 30 días</th>
+            <td />
+          </tr>
+        </thead>
+        <tbody>
+          {tareas.map((t) => (
+            <tr key={t.id}>
+              <th scope="row">{t.name}</th>
+              {semana.map((dia) => (
+                <td key={clave(dia)} className={dia.isSame(fecha, 'day') ? 'elegida' : ''}>
+                  <button type="button" className="marca-dia" aria-pressed={hecha(dia, t.id)} aria-label={`${t.name}, ${diaCercano(dia)}`} onClick={() => marcar(dia, t.id)}><CheckOutlined /></button>
+                </td>
+              ))}
+              <td className="constancia"><span><i style={{ width: `${constancia(t.id)}%` }} /></span>{constancia(t.id)} %</td>
+              <td>
+                <Popconfirm title={`¿Eliminar "${t.name}"?`} description="También se borra su historial." okText="Eliminar" okButtonProps={{ danger: true }} onConfirm={() => eliminar(t.id)}>
+                  <Button type="text" icon={<DeleteOutlined />} aria-label={`Eliminar ${t.name}`} />
+                </Popconfirm>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <form className="tarea-nueva" onSubmit={(e) => { e.preventDefault(); crear(); }}>
+        <Input value={nueva} onChange={(e) => setNueva(e.target.value)} maxLength={100} placeholder={tareas.length ? 'Agregar otra tarea' : 'Escribe tu primera tarea diaria'} aria-label="Nueva tarea" />
+        <Button type="primary" htmlType="submit" icon={<PlusOutlined />} loading={creando}>Agregar</Button>
+      </form>
+    </Marco>
   );
 }

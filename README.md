@@ -16,16 +16,17 @@ Personal organizer that brings daily tasks, a calendar and gym routines together
 
 **Daily tasks**
 - Create and delete recurring tasks, and mark them as done for each day
-- Daily progress bar and a monthly completion chart
+- Seven-day grid to mark habits, 30-day consistency per task and a monthly bar chart
 
 **Calendar**
-- Create, edit and delete events
-- Month and week views
+- Day, week and month views, with a live current-time line and side-by-side overlapping events
+- Work, personal and study calendars that can be shown or hidden, plus event search
+- Click an empty slot to create an event at that time
 - Email reminders for events in the next 24 hours, sent by a protected cron endpoint (disabled on the public site)
 
 **Workouts**
 - Create routines and add exercises to them
-- Log repetitions, weight and notes, and review the history of each exercise
+- Log repetitions, weight and notes, with progress bars and the full history of each exercise
 
 The interface is in Spanish and adapts to mobile and desktop.
 
@@ -33,7 +34,7 @@ The interface is in Spanish and adapts to mobile and desktop.
 
 | Layer | Tools |
 | --- | --- |
-| Frontend | Next.js (App Router), React, Ant Design, Framer Motion, Recharts |
+| Frontend | Next.js (App Router), React, Ant Design, CSS |
 | Backend | Next.js Route Handlers, Zod, Nodemailer |
 | Database | PostgreSQL (Neon), Prisma ORM |
 | Quality | Vitest, ESLint, GitHub Actions |
