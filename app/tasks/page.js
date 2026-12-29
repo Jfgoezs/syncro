@@ -345,7 +345,7 @@ export default function TasksPage() {
                     showInfo={false}
                     strokeColor="#10b981"
                     railColor="#e5e7eb"
-                    size={isMobile ? 6 : 8}
+                    size={['100%', isMobile ? 6 : 8]}
                   />
                 </div>
               )}

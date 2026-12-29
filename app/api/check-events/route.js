@@ -6,6 +6,11 @@ const prisma = new PrismaClient();
 
 // GET - Verificar eventos que necesitan recordatorio
 export async function GET() {
+  // Los eventos de la demo son ficticios: no se envían correos
+  if (process.env.DEMO_MODE === 'true') {
+    return NextResponse.json({ message: 'Recordatorios desactivados en la demo', events: 0 });
+  }
+
   try {
     const now = new Date();
     const tomorrow = new Date(now);

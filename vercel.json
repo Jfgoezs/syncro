@@ -2,7 +2,5 @@
   "buildCommand": "prisma generate && next build",
   "installCommand": "npm install",
   "framework": "nextjs",
-  "env": {
-    "DATABASE_URL": "postgresql://neondb_owner:npg_T21yheJijDRY@ep-soft-cake-annmj76a-pooler.c-6.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
-  }
+  "crons": [{ "path": "/api/cron/restore-demo", "schedule": "0 6 * * *" }]
 }

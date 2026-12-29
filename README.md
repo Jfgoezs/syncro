@@ -69,8 +69,13 @@ Open [http://localhost:3000](http://localhost:3000). To load sample data, run `n
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string |
 | `EMAIL_USER`, `EMAIL_PASS` | Gmail account and app password used for reminders |
-| `CRON_SECRET` | Bearer token required by `/api/cron/check-events` |
+| `CRON_SECRET` | Bearer token required by the `/api/cron` endpoints |
+| `DEMO_MODE` | `true` only on the public demo; enables the daily data reset |
 | `NEXT_PUBLIC_BASE_URL` | Public URL of the app |
+
+## Demo data
+
+The live demo runs on its own database with `DEMO_MODE=true`. A daily Vercel cron calls `/api/cron/restore-demo` (protected by `CRON_SECRET`), which **deletes everything** and reloads fictional data from `lib/demo.mjs`, with dates relative to today. Locally, `npm run db:seed:demo` does the same. Without `DEMO_MODE=true` neither one touches the database.
 
 ## Author
 

@@ -14,7 +14,8 @@ export async function GET() {
             logs: {
               orderBy: { date: 'desc' },
               take: 5
-            }
+            },
+            _count: { select: { logs: true } }
           }
         }
       },

@@ -393,7 +393,7 @@ export default function WorkoutsPage() {
                               showInfo={false}
                             />
                             <Text type="secondary" style={{ fontSize: '11px', color: '#9ca3af', marginTop: '4px', display: 'block' }}>
-                              {progress} registros totales
+                              {exercise._count?.logs ?? progress} registros totales
                             </Text>
                           </div>
                         )}
