@@ -36,6 +36,7 @@ import {
 } from '@ant-design/icons';
 import Link from 'next/link';
 import dayjs from 'dayjs';
+import { pedir } from '@/lib/pedir';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/es';
 
@@ -64,40 +65,35 @@ export default function WorkoutsPage() {
   const isMobile = !screens.md;
   const isTablet = screens.md && !screens.lg;
 
-  useEffect(() => {
-    loadRoutines();
-  }, []);
-
   const loadRoutines = async () => {
-    setLoading(true);
     try {
-      const response = await fetch('/api/workouts/routines');
+      const response = await pedir('/api/workouts/routines');
       const data = await response.json();
       setRoutines(data);
     } catch (error) {
-      message.error('Error al cargar las rutinas');
+      message.error(error.message);
     }
     setLoading(false);
   };
 
+  useEffect(() => {
+    loadRoutines();
+  }, []);
+
   const handleCreateRoutine = async (values) => {
     try {
-      const response = await fetch('/api/workouts/routines', {
+      await pedir('/api/workouts/routines', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(values)
       });
 
-      if (response.ok) {
-        message.success('✅ Rutina creada');
-        setModalVisible(false);
-        newRoutineForm.resetFields();
-        loadRoutines();
-      } else {
-        message.error('Error al crear la rutina');
-      }
+      message.success('✅ Rutina creada');
+      setModalVisible(false);
+      newRoutineForm.resetFields();
+      loadRoutines();
     } catch (error) {
-      message.error('Error al crear la rutina');
+      message.error(error.message);
     }
   };
 
@@ -110,15 +106,13 @@ export default function WorkoutsPage() {
       cancelText: 'Cancelar',
       onOk: async () => {
         try {
-          const response = await fetch(`/api/workouts/routines/${id}`, {
+          await pedir(`/api/workouts/routines/${id}`, {
             method: 'DELETE'
           });
-          if (response.ok) {
-            message.success('🗑️ Rutina eliminada');
-            loadRoutines();
-          }
+          message.success('🗑️ Rutina eliminada');
+          loadRoutines();
         } catch (error) {
-          message.error('Error al eliminar la rutina');
+          message.error(error.message);
         }
       }
     });
@@ -126,7 +120,7 @@ export default function WorkoutsPage() {
 
   const handleCreateExercise = async (values) => {
     try {
-      const response = await fetch('/api/workouts/exercises', {
+      await pedir('/api/workouts/exercises', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -135,16 +129,12 @@ export default function WorkoutsPage() {
         })
       });
 
-      if (response.ok) {
-        message.success('✨ Ejercicio agregado');
-        setExerciseModalVisible(false);
-        newExerciseForm.resetFields();
-        loadRoutines();
-      } else {
-        message.error('Error al agregar el ejercicio');
-      }
+      message.success('✨ Ejercicio agregado');
+      setExerciseModalVisible(false);
+      newExerciseForm.resetFields();
+      loadRoutines();
     } catch (error) {
-      message.error('Error al agregar el ejercicio');
+      message.error(error.message);
     }
   };
 
@@ -157,15 +147,13 @@ export default function WorkoutsPage() {
       cancelText: 'Cancelar',
       onOk: async () => {
         try {
-          const response = await fetch(`/api/workouts/exercises/${id}`, {
+          await pedir(`/api/workouts/exercises/${id}`, {
             method: 'DELETE'
           });
-          if (response.ok) {
-            message.success('🗑️ Ejercicio eliminado');
-            loadRoutines();
-          }
+          message.success('🗑️ Ejercicio eliminado');
+          loadRoutines();
         } catch (error) {
-          message.error('Error al eliminar el ejercicio');
+          message.error(error.message);
         }
       }
     });
@@ -173,7 +161,7 @@ export default function WorkoutsPage() {
 
   const handleAddLog = async (values) => {
     try {
-      const response = await fetch('/api/workouts/logs', {
+      await pedir('/api/workouts/logs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -182,28 +170,24 @@ export default function WorkoutsPage() {
         })
       });
 
-      if (response.ok) {
-        message.success('🎯 Progreso registrado');
-        setLogModalVisible(false);
-        logForm.resetFields();
-        loadRoutines();
-      } else {
-        message.error('Error al registrar el progreso');
-      }
+      message.success('🎯 Progreso registrado');
+      setLogModalVisible(false);
+      logForm.resetFields();
+      loadRoutines();
     } catch (error) {
-      message.error('Error al registrar el progreso');
+      message.error(error.message);
     }
   };
 
   const viewProgress = async (exercise) => {
     setSelectedExercise(exercise);
     try {
-      const response = await fetch(`/api/workouts/logs?exerciseId=${exercise.id}`);
+      const response = await pedir(`/api/workouts/logs?exerciseId=${exercise.id}`);
       const logs = await response.json();
       setExerciseLogs(logs);
       setLogModalVisible(true);
     } catch (error) {
-      message.error('Error al cargar el progreso');
+      message.error(error.message);
     }
   };
 

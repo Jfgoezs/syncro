@@ -2,5 +2,5 @@
   "buildCommand": "prisma generate && next build",
   "installCommand": "npm install",
   "framework": "nextjs",
-  "crons": [{ "path": "/api/cron/restore-demo", "schedule": "0 6 * * *" }]
+  "crons": [{ "path": "/api/cron/limpiar", "schedule": "0 6 * * *" }]
 }

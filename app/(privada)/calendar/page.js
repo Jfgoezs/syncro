@@ -38,6 +38,7 @@ import {
 } from '@ant-design/icons';
 import Link from 'next/link';
 import dayjs from 'dayjs';
+import { pedir } from '@/lib/pedir';
 import locale from 'antd/es/date-picker/locale/es_ES';
 import 'dayjs/locale/es';
 
@@ -56,27 +57,26 @@ export default function CalendarPage() {
   const [selectedDate, setSelectedDate] = useState(dayjs());
   const [viewMode, setViewMode] = useState('month');
   const [form] = Form.useForm();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [hoveredEvent, setHoveredEvent] = useState(null);
 
   const isMobile = !screens.md;
   const isTablet = screens.md && !screens.lg;
 
-  useEffect(() => {
-    loadEvents();
-  }, []);
-
   const loadEvents = async () => {
-    setLoading(true);
     try {
-      const response = await fetch('/api/events');
+      const response = await pedir('/api/events');
       const data = await response.json();
       setEvents(data);
     } catch (error) {
-      message.error('Error al cargar los eventos');
+      message.error(error.message);
     }
     setLoading(false);
   };
+
+  useEffect(() => {
+    loadEvents();
+  }, []);
 
   const handleSaveEvent = async (values) => {
     try {
@@ -96,16 +96,15 @@ export default function CalendarPage() {
         date: eventDateTime.toISOString()
       };
 
-      let response;
       if (editingEvent) {
-        response = await fetch('/api/events', {
+        await pedir('/api/events', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: editingEvent.id, ...eventData })
         });
         message.success('📅 Evento actualizado');
       } else {
-        response = await fetch('/api/events', {
+        await pedir('/api/events', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(eventData)
@@ -113,33 +112,25 @@ export default function CalendarPage() {
         message.success('✨ Evento creado');
       }
 
-      if (response.ok) {
-        setModalVisible(false);
-        form.resetFields();
-        setEditingEvent(null);
-        loadEvents();
-      } else {
-        message.error('Error al guardar el evento');
-      }
+      setModalVisible(false);
+      form.resetFields();
+      setEditingEvent(null);
+      loadEvents();
     } catch (error) {
-      message.error('Error al guardar el evento');
+      message.error(error.message);
     }
   };
 
   const handleDeleteEvent = async (id) => {
     try {
-      const response = await fetch(`/api/events/${id}`, {
+      await pedir(`/api/events/${id}`, {
         method: 'DELETE'
       });
 
-      if (response.ok) {
-        message.success('🗑️ Evento eliminado');
-        loadEvents();
-      } else {
-        message.error('Error al eliminar el evento');
-      }
+      message.success('🗑️ Evento eliminado');
+      loadEvents();
     } catch (error) {
-      message.error('Error al eliminar el evento');
+      message.error(error.message);
     }
   };
 

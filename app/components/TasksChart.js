@@ -3,19 +3,15 @@
 import { useState, useEffect } from 'react';
 import { Card, Spin, message } from 'antd';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { pedir } from '@/lib/pedir';
 
 export default function TasksChart({ year, month }) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadChartData();
-  }, [year, month]);
-
   const loadChartData = async () => {
-    setLoading(true);
     try {
-      const response = await fetch(`/api/tasks-stats?year=${year}&month=${month}`);
+      const response = await pedir(`/api/tasks-stats?year=${year}&month=${month}`);
       const stats = await response.json();
       
       // Obtener días del mes
@@ -33,10 +29,14 @@ export default function TasksChart({ year, month }) {
       
       setData(chartData);
     } catch (error) {
-      message.error('Error al cargar el gráfico');
+      message.error(error.message);
     }
     setLoading(false);
   };
+
+  useEffect(() => {
+    loadChartData();
+  }, [year, month]);
 
   if (loading) {
     return (

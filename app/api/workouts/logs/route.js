@@ -1,41 +1,19 @@
-import { PrismaClient } from '@prisma/client';
-import { NextResponse } from 'next/server';
+import { ErrorApi, ruta } from '@/lib/api';
+import { prisma } from '@/lib/db';
+import { porEjercicio, registroEjercicio } from '@/lib/validacion';
 
-const prisma = new PrismaClient();
+// GET - Obtener los últimos 30 registros de un ejercicio
+export const GET = ruta({ consulta: porEjercicio }, ({ usuario, filtros }) =>
+  prisma.exerciseLog.findMany({
+    where: { exerciseId: filtros.exerciseId, exercise: { routine: { userId: usuario.id } } },
+    orderBy: { date: 'desc' },
+    take: 30,
+  })
+);
 
-// POST - Registrar log de ejercicio
-export async function POST(request) {
-  try {
-    const { exerciseId, repetitions, weight, notes } = await request.json();
-    const log = await prisma.exerciseLog.create({
-      data: {
-        exerciseId,
-        repetitions: parseInt(repetitions),
-        weight: weight ? parseFloat(weight) : null,
-        notes,
-        date: new Date()
-      }
-    });
-    return NextResponse.json(log);
-  } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
-
-// GET - Obtener logs de un ejercicio
-export async function GET(request) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const exerciseId = searchParams.get('exerciseId');
-    
-    const logs = await prisma.exerciseLog.findMany({
-      where: { exerciseId },
-      orderBy: { date: 'desc' },
-      take: 30
-    });
-    
-    return NextResponse.json(logs);
-  } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
+// POST - Registrar el progreso de un ejercicio
+export const POST = ruta({ cuerpo: registroEjercicio }, async ({ usuario, datos }) => {
+  const propio = await prisma.exercise.count({ where: { id: datos.exerciseId, routine: { userId: usuario.id } } });
+  if (!propio) throw new ErrorApi(404, 'Ejercicio no encontrado');
+  return prisma.exerciseLog.create({ data: datos });
+});

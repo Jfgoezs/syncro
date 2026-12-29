@@ -33,8 +33,9 @@ import {
 } from '@ant-design/icons';
 import Link from 'next/link';
 import dayjs from 'dayjs';
+import { pedir } from '@/lib/pedir';
 import 'dayjs/locale/es';
-import TasksChart from '../components/TasksChart';
+import TasksChart from '@/app/components/TasksChart';
 
 dayjs.locale('es');
 
@@ -57,29 +58,28 @@ export default function TasksPage() {
   const isMobile = !screens.md;
   const isTablet = screens.md && !screens.lg;
 
-  useEffect(() => {
-    loadData();
-  }, [selectedDate]);
-
   const loadData = async () => {
-    setLoading(true);
     try {
-      const tasksRes = await fetch('/api/tasks');
+      const tasksRes = await pedir('/api/tasks');
       const tasksData = await tasksRes.json();
       setTasks(tasksData);
 
-      const dailyRes = await fetch(`/api/daily-tasks?date=${selectedDate.format('YYYY-MM-DD')}`);
+      const dailyRes = await pedir(`/api/daily-tasks?date=${selectedDate.format('YYYY-MM-DD')}`);
       const dailyData = await dailyRes.json();
       setDailyTasks(dailyData);
     } catch (error) {
-      message.error('Error al cargar los datos');
+      message.error(error.message);
     }
     setLoading(false);
   };
 
+  useEffect(() => {
+    loadData();
+  }, [selectedDate]);
+
   const handleTaskToggle = async (taskId, completed) => {
     try {
-      const response = await fetch('/api/daily-tasks', {
+      await pedir('/api/daily-tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -89,12 +89,10 @@ export default function TasksPage() {
         })
       });
 
-      if (response.ok) {
-        loadData();
-        message.success(completed ? '✨ Tarea completada' : 'Tarea marcada como pendiente');
-      }
+      loadData();
+      message.success(completed ? '✨ Tarea completada' : 'Tarea marcada como pendiente');
     } catch (error) {
-      message.error('Error al actualizar la tarea');
+      message.error(error.message);
     }
   };
 
@@ -105,20 +103,18 @@ export default function TasksPage() {
     }
 
     try {
-      const response = await fetch('/api/tasks', {
+      await pedir('/api/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: newTaskName })
       });
 
-      if (response.ok) {
-        message.success('✅ Tarea creada exitosamente');
-        setModalVisible(false);
-        setNewTaskName('');
-        loadData();
-      }
+      message.success('✅ Tarea creada exitosamente');
+      setModalVisible(false);
+      setNewTaskName('');
+      loadData();
     } catch (error) {
-      message.error('Error al crear la tarea');
+      message.error(error.message);
     }
   };
 
@@ -131,20 +127,14 @@ export default function TasksPage() {
       cancelText: 'Cancelar',
       onOk: async () => {
         try {
-          const response = await fetch(`/api/tasks/${taskId}`, {
+          await pedir(`/api/tasks/${taskId}`, {
             method: 'DELETE'
           });
 
-          if (response.ok) {
-            message.success('🗑️ Tarea eliminada');
-            loadData();
-          } else {
-            const error = await response.json();
-            message.error(error.error || 'Error al eliminar la tarea');
-          }
+          message.success('🗑️ Tarea eliminada');
+          loadData();
         } catch (error) {
-          console.error('Error:', error);
-          message.error('Error al eliminar la tarea');
+          message.error(error.message);
         }
       }
     });

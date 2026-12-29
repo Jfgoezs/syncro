@@ -1,52 +1,19 @@
-import { PrismaClient } from '@prisma/client';
-import { NextResponse } from 'next/server';
+import { exigir, ruta } from '@/lib/api';
+import { prisma } from '@/lib/db';
+import { evento, eventoEditado } from '@/lib/validacion';
 
-const prisma = new PrismaClient();
-
-// GET - Obtener todos los eventos
-export async function GET() {
-  try {
-    const events = await prisma.event.findMany({
-      orderBy: { date: 'asc' }
-    });
-    return NextResponse.json(events);
-  } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
+// GET - Obtener los eventos
+export const GET = ruta({}, ({ usuario }) =>
+  prisma.event.findMany({ where: { userId: usuario.id }, orderBy: { date: 'asc' } })
+);
 
 // POST - Crear evento
-export async function POST(request) {
-  try {
-    const { title, description, date } = await request.json();
-    const event = await prisma.event.create({
-      data: {
-        title,
-        description,
-        date: new Date(date),
-        emailSent: false
-      }
-    });
-    return NextResponse.json(event);
-  } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
+export const POST = ruta({ cuerpo: evento }, ({ usuario, datos }) =>
+  prisma.event.create({ data: { ...datos, userId: usuario.id } })
+);
 
 // PUT - Actualizar evento
-export async function PUT(request) {
-  try {
-    const { id, title, description, date } = await request.json();
-    const event = await prisma.event.update({
-      where: { id },
-      data: {
-        title,
-        description,
-        date: new Date(date)
-      }
-    });
-    return NextResponse.json(event);
-  } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
+export const PUT = ruta({ cuerpo: eventoEditado }, async ({ usuario, datos: { id, ...data } }) => {
+  exigir(await prisma.event.updateMany({ where: { id, userId: usuario.id }, data }), 'Evento no encontrado');
+  return { id, ...data };
+});
