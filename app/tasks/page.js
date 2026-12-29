@@ -158,13 +158,51 @@ export default function TasksPage() {
   const completedCount = tasks.filter(task => getTaskCompletion(task.id)).length;
   const progress = tasks.length > 0 ? (completedCount / tasks.length) * 100 : 0;
 
+  // El historial llega hasta hoy: no se puede navegar al futuro
+  const isFuture = (date) => date.isAfter(dayjs(), 'day');
+  const isToday = !selectedDate.isBefore(dayjs(), 'day');
+
+  const selectDate = (date) => {
+    setSelectedDate(isFuture(date) ? dayjs() : date);
+  };
+
+  // Cambiar de mes mantiene abierto el calendario; elegir un día lo cierra
+  const handleCalendarSelect = (date, { source }) => {
+    selectDate(date);
+    if (source === 'date') setShowCalendar(false);
+  };
+
+  const renderCalendarHeader = ({ value, onChange }) => (
+    <div style={{ padding: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <Space>
+        <Button
+          icon={<LeftOutlined />}
+          aria-label="Mes anterior"
+          onClick={() => onChange(value.subtract(1, 'month'))}
+        />
+        <Button
+          icon={<RightOutlined />}
+          aria-label="Mes siguiente"
+          disabled={!value.isBefore(dayjs(), 'month')}
+          onClick={() => onChange(value.add(1, 'month'))}
+        />
+      </Space>
+      <Title level={5} style={{ margin: 0 }}>
+        {value.format('MMMM YYYY')}
+      </Title>
+      <Button onClick={() => onChange(dayjs())}>
+        Hoy
+      </Button>
+    </div>
+  );
+
   // Navegación entre días
   const goToPreviousDay = () => {
     setSelectedDate(selectedDate.subtract(1, 'day'));
   };
 
   const goToNextDay = () => {
-    setSelectedDate(selectedDate.add(1, 'day'));
+    selectDate(selectedDate.add(1, 'day'));
   };
 
   const goToToday = () => {
@@ -291,6 +329,7 @@ export default function TasksPage() {
                     <Button 
                       icon={<RightOutlined />} 
                       onClick={goToNextDay}
+                      disabled={isToday}
                       size={isMobile ? "small" : "middle"}
                       style={{ borderRadius: '12px' }}
                     >
@@ -313,7 +352,9 @@ export default function TasksPage() {
                   <div style={{ marginTop: '16px' }}>
                     <DatePicker
                       value={selectedDate}
-                      onChange={(date) => setSelectedDate(date)}
+                      onChange={selectDate}
+                      disabledDate={isFuture}
+                      allowClear={false}
                       format="DD/MM/YYYY"
                       style={{ borderRadius: '12px', width: '100%' }}
                       size="middle"
@@ -524,40 +565,9 @@ export default function TasksPage() {
             <Calendar
               fullscreen={false}
               value={selectedDate}
-              onSelect={(date) => {
-                setSelectedDate(date);
-                setShowCalendar(false);
-              }}
-              headerRender={({ value, onChange }) => {
-                const start = 0;
-                const end = 12;
-                const monthOptions = [];
-                let current = value.clone();
-                const localeData = value.localeData();
-                const months = [];
-                for (let i = 0; i < 12; i++) {
-                  current = current.month(i);
-                  months.push(localeData.monthsShort(current));
-                }
-
-                return (
-                  <div style={{ padding: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Button 
-                      icon={<LeftOutlined />} 
-                      onClick={() => onChange(value.clone().subtract(1, 'year'))}
-                      size="small"
-                    />
-                    <Title level={5} style={{ margin: 0 }}>
-                      {value.format('YYYY')}
-                    </Title>
-                    <Button 
-                      icon={<RightOutlined />} 
-                      onClick={() => onChange(value.clone().add(1, 'year'))}
-                      size="small"
-                    />
-                  </div>
-                );
-              }}
+              disabledDate={isFuture}
+              onSelect={handleCalendarSelect}
+              headerRender={renderCalendarHeader}
             />
           </Drawer>
         ) : (
@@ -574,32 +584,9 @@ export default function TasksPage() {
             <Calendar
               fullscreen={false}
               value={selectedDate}
-              onSelect={(date) => {
-                setSelectedDate(date);
-                setShowCalendar(false);
-              }}
-              headerRender={({ value, onChange }) => {
-                return (
-                  <div style={{ padding: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Space>
-                      <Button 
-                        icon={<LeftOutlined />} 
-                        onClick={() => onChange(value.clone().subtract(1, 'month'))}
-                      />
-                      <Button 
-                        icon={<RightOutlined />} 
-                        onClick={() => onChange(value.clone().add(1, 'month'))}
-                      />
-                    </Space>
-                    <Title level={5} style={{ margin: 0 }}>
-                      {value.format('MMMM YYYY')}
-                    </Title>
-                    <Button onClick={() => onChange(dayjs())}>
-                      Hoy
-                    </Button>
-                  </div>
-                );
-              }}
+              disabledDate={isFuture}
+              onSelect={handleCalendarSelect}
+              headerRender={renderCalendarHeader}
             />
           </Modal>
         )}

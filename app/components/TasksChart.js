@@ -21,11 +21,13 @@ export default function TasksChart({ year, month }) {
       // Obtener días del mes
       const daysInMonth = new Date(year, month, 0).getDate();
       const chartData = [];
+      const endOfToday = new Date().setHours(23, 59, 59, 999);
       
       for (let day = 1; day <= daysInMonth; day++) {
         chartData.push({
           day: day,
-          completions: stats[day] || 0
+          // Sin valor en los días que aún no llegan, para que la línea termine hoy
+          completions: new Date(year, month - 1, day) > endOfToday ? null : stats[day] || 0
         });
       }
       
